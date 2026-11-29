@@ -8,7 +8,7 @@ const request = (path, options = {}) => fetch(new URL(path, base), {
   redirect: 'manual', signal: AbortSignal.timeout(30_000), ...options,
 });
 const pages = new Map();
-for (const path of ['/', '/features', '/showcase', '/pricing', '/download', '/support', '/login']) {
+for (const path of ['/', '/features', '/showcase', '/pricing', '/download', '/support', '/privacy', '/terms', '/login']) {
   const response = await request(path);
   assert.equal(response.status, 200, `${path}: expected a public page`);
   assert.match(response.headers.get('content-type') || '', /text\/html/);
@@ -26,6 +26,8 @@ assert.match(pages.get('/support'), /mailto:luminapiano\.app@gmail\.com/);
 assert.match(pages.get('/support'), /manual request, not instant deletion/);
 assert.match(pages.get('/pricing'), /No time limit/);
 assert.match(pages.get('/download'), /No time limit/);
+assert.match(pages.get('/privacy'), /90 days/);
+assert.match(pages.get('/terms'), /no time limit/i);
 
 const releases = await readFile(new URL('../src/lib/releases.ts', import.meta.url), 'utf8');
 const installer = releases.match(/url: "([^"]+)"/)?.[1];

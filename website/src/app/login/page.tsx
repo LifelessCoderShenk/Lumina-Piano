@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { accountClient } from "@/lib/auth/server";
 import { LoginForm } from "./login-form";
 import { emailCodesEnabled, googleAuthEnabled } from "@/lib/auth/config";
@@ -19,5 +20,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     {client && googleAuthEnabled() && <form action={googleSignIn} className="mt-8"><GoogleButton /></form>}
     {emailCodesEnabled() && <LoginForm enabled={Boolean(client)} />}
     {(!client || (!emailCodesEnabled() && !googleAuthEnabled())) && <p className="mt-8 text-secondary">Sign-in will be available when accounts launch.</p>}
+    <p className="mt-8 text-sm text-secondary"><Link href="/privacy" className="underline underline-offset-4">Privacy</Link><span aria-hidden="true"> · </span><Link href="/terms" className="underline underline-offset-4">Preview terms</Link></p>
   </section>;
 }

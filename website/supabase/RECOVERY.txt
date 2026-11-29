@@ -1,6 +1,9 @@
 LUMINA ACCOUNT DATABASE RECOVERY
 
-Current status: backup/restore tooling prepared; no live backup created and no restore tested.
+Current status: a disposable local PostgreSQL snapshot/restore test passes. No hosted backup has been created or restored. Local test success does not prove recovery of the Supabase service.
+
+Repeatable local test
+Run npm --prefix website run test:accounts. The development-only PGlite dependency runs the actual account migration in an isolated PostgreSQL engine with a minimal Auth fixture. It tests backfill, trial creation, snapshot/reload, RLS isolation, denied writes, anonymous denial, and entitlement deletion cascading. No hosted credentials or customer records are used. It does not test Google OAuth, Supabase-managed auth internals, or hosted backup tooling.
 
 Prerequisites
 Run npm --prefix website run backup:check. It checks PostgreSQL tools and whether standard PG connection settings are present, without connecting or displaying secrets. Use tools compatible with the hosted PostgreSQL major version (currently 17). A successful preflight is not proof of a backup.

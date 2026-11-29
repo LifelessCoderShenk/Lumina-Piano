@@ -32,7 +32,10 @@ export function SiteFooter() {
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-line pt-6 text-xs leading-5 text-secondary sm:flex-row">
           <p>© {new Date().getFullYear()} Lumina Piano. All rights reserved.</p>
-          <p>For Windows and macOS.</p>
+          <nav aria-label="Legal" className="flex gap-5">
+            <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy</Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center underline underline-offset-4">Preview terms</Link>
+          </nav>
         </div>
       </Container>
     </footer>
