@@ -8,3 +8,4 @@ out/
 npm-debug.log*
 .qa/
 capture/output/
+supabase/backups/

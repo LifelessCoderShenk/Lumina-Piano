@@ -1,0 +1,25 @@
+LUMINA ACCOUNT DATABASE RECOVERY
+
+Current status: backup/restore tooling prepared; no live backup created and no restore tested.
+
+Prerequisites
+Run npm --prefix website run backup:check. It checks PostgreSQL tools and whether standard PG connection settings are present, without connecting or displaying secrets. Use tools compatible with the hosted PostgreSQL major version (currently 17). A successful preflight is not proof of a backup.
+
+Supabase-supported export/restore path
+Follow https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore for the actual project. The CLI path requires Supabase CLI, Docker and database credentials; restore also requires psql. Use an existing database password through a protected local configuration; do not paste it into chat or commit it. Do not reset credentials merely to perform this check.
+
+Scope
+An entitlement-table CSV alone is NOT an account backup. Preserve relevant authentication data and identities, application schema/data, roles, policies, functions and triggers using the provider-supported procedure. Document OAuth/redirect settings separately without recording secrets. Database exports do not replace configuration or object-storage backups.
+
+Storage
+Use encrypted storage outside the public website and repository for real dumps. The ignored website/supabase/backups directory is only a guard against accidental Git inclusion, not encryption. Do not place dumps under public, publish them as release assets, or push them to GitHub. Record export time, source project, tool version, scope and SHA-256 separately from secrets. A backup's retention and deletion schedule must be approved before routinely retaining personal data in it; the support-email 90-day policy is not a database-backup policy.
+
+Restore drill
+1. Create or select an explicitly disposable, separate test database/project. Confirm it is not the website/desktop authentication project. Never restore over live data as a test.
+2. Follow the provider's restore order and managed-schema instructions. Stop on SQL errors. Record results without user rows or tokens.
+3. Run verify-restored-accounts.sql with ON_ERROR_STOP enabled against that test target. It is read-only and checks basic structure, trigger availability and account/entitlement consistency.
+4. Compare source and restored row counts and relevant schema/policy definitions securely; structural checks alone do not establish a complete restore.
+5. Use disposable identities to verify sign-in, new-trial creation, own-row-only reads, denied entitlement writes, sign-out and verified deletion. Do not redirect real users to the test project.
+6. Record the elapsed recovery time and failures. Only then mark the backup as restore-tested. Handle cleanup of the test database and its personal-data copies under an approved deletion process.
+
+No scheduled job or paid provider feature has been enabled by these files.
