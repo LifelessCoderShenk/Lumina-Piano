@@ -8,6 +8,9 @@ Run npm --prefix website run test:accounts. The development-only PGlite dependen
 Prerequisites
 Run npm --prefix website run backup:check. It checks PostgreSQL tools and whether standard PG connection settings are present, without connecting or displaying secrets. Use tools compatible with the hosted PostgreSQL major version (currently 17). A successful preflight is not proof of a backup.
 
+Portable Windows tools
+The preflight also accepts PGTOOLS_BIN or detects the local .tmp/postgresql-tools/pgsql/bin directory. This directory is not part of the website or release. Obtain binaries from https://www.enterprisedb.com/download-postgresql-binaries and verify the archive against its published SHA-256 before extraction. Preparing these tools does not install a database service or enable scheduled backups. Other machines must supply their own tools; the archive is not committed.
+
 Supabase-supported export/restore path
 Follow https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore for the actual project. The CLI path requires Supabase CLI, Docker and database credentials; restore also requires psql. Use an existing database password through a protected local configuration; do not paste it into chat or commit it. Do not reset credentials merely to perform this check.
 

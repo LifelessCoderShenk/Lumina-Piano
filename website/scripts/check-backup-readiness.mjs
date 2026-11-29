@@ -1,4 +1,12 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+
+// Portable tools stay outside the website bundle and require no Windows service.
+const portableBin = fileURLToPath(new URL('../../.tmp/postgresql-tools/pgsql/bin/', import.meta.url));
+const toolsDirectory = process.env.PGTOOLS_BIN ||
+  (process.platform === 'win32' && existsSync(join(portableBin, 'pg_dump.exe')) ? portableBin : null);
 
 // Print availability only, never connection strings, credentials, or tool errors.
 const checks = [
@@ -8,7 +16,10 @@ const checks = [
 ];
 let missing = 0;
 for (const [label, command, args] of checks) {
-  const result = spawnSync(command, args, { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
+  const executable = toolsDirectory
+    ? join(toolsDirectory, `${command}${process.platform === 'win32' ? '.exe' : ''}`)
+    : command;
+  const result = spawnSync(executable, args, { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
   const available = !result.error && result.status === 0;
   console.log(`${available ? 'PASS' : 'MISSING'} ${label}`);
   if (!available) missing++;
