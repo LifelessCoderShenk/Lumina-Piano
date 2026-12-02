@@ -20,10 +20,17 @@ export function VisualStyleControl() {
   const [isNaming, setIsNaming] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [previousLook, setPreviousLook] = useState<{
+    style: VisualStyle
+    backgroundImage: ReturnType<typeof useAppStore.getState>['backgroundImage']
+  } | null>(null)
   const currentStyle = JSON.parse(styleRevision) as VisualStyle
   const availablePresets = [...BUILT_IN_VISUAL_STYLE_PRESETS, ...presets]
   const activeId = availablePresets.find((preset) => visualStyleMatches(preset.style, currentStyle))?.id ?? ''
   const canDeleteActiveStyle = presets.some(({ id }) => id === activeId)
+  const selectedPreset = presets.find(({ id }) => id === (selectedId ?? activeId))
+  const canUpdate = selectedPreset != null && !visualStyleMatches(selectedPreset.style, currentStyle)
 
   const persist = (nextPresets: VisualStylePreset[]) => {
     storeVisualStylePresets(nextPresets)
@@ -34,6 +41,7 @@ export function VisualStyleControl() {
     try {
       const preset = createVisualStylePreset(name, useAppStore.getState())
       persist([...presets, preset])
+      setSelectedId(preset.id)
       setName(''); setIsNaming(false); setError(null)
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : 'Could not save style.')
@@ -50,7 +58,13 @@ export function VisualStyleControl() {
             value={activeId}
             onChange={(event) => {
               const preset = availablePresets.find(({ id }) => id === event.target.value)
-              if (preset != null) useAppStore.getState().batchUpdate((state) => applyVisualStyle(state, preset.style))
+              if (preset != null) {
+                const state = useAppStore.getState()
+                setPreviousLook({ style: captureVisualStyle(state), backgroundImage: state.backgroundImage })
+                setSelectedId(preset.id)
+                state.batchUpdate((draft) => applyVisualStyle(draft, preset.style))
+                setError(null)
+              }
             }}
           >
             <option value="">Custom</option>
@@ -75,6 +89,25 @@ export function VisualStyleControl() {
           onClick={() => persist(presets.filter(({ id }) => id !== activeId))}
         >×</button>
       </div>
+      {canUpdate || previousLook ? <div className={styles.row}>
+        {canUpdate && selectedPreset ? <button type="button" className={styles.actionButton}
+          onClick={() => {
+            try {
+              persist(presets.map((preset) => preset.id === selectedPreset.id
+                ? { ...preset, style: captureVisualStyle(useAppStore.getState()) } : preset))
+              setError(null)
+            } catch { setError('Could not update style. Your saved style is unchanged.') }
+          }}>Update {selectedPreset.name}</button> : null}
+        {previousLook ? <button type="button" className={styles.actionButton} onClick={() => {
+          useAppStore.getState().batchUpdate((state) => {
+            applyVisualStyle(state, previousLook.style)
+            state.backgroundImage = previousLook.backgroundImage
+          })
+          setPreviousLook(null)
+          setSelectedId(null)
+          setError(null)
+        }}>Undo style</button> : null}
+      </div> : null}
       {isNaming ? (
         <form className={styles.nameRow} onSubmit={(event) => { event.preventDefault(); save() }}>
           <input autoFocus aria-label="Style name" maxLength={40} placeholder="Style name" value={name} onChange={(event) => setName(event.target.value)} />
