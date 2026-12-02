@@ -24,6 +24,28 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('transposes a phrase by an octave without changing its rhythm or dynamics', () => {
+    render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
+    fireEvent.click(screen.getByRole('button', { name: 'E4 at tick 480' }), { ctrlKey: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose up one octave' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes).toEqual(project.tracks[0].notes.map((note) => ({ ...note, pitch: note.pitch + 12 })))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo note edit' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes).toEqual(project.tracks[0].notes)
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Performance note editor' }), { key: 'ArrowDown', shiftKey: true })
+    expect(useAppStore.getState().projectData?.tracks[0].notes.map((note) => note.pitch)).toEqual([48, 52])
+  })
+
+  it('blocks an octave move for the entire selection at the keyboard boundary', () => {
+    useAppStore.getState().loadProject({ ...project, tracks: [{ ...project.tracks[0], notes: project.tracks[0].notes.map((note, index) => ({ ...note, pitch: index === 0 ? 100 : 60 })) }] }, buildTempoMap(project.tempoMap, 480))
+    useAppStore.getState().selectNotes(['note-1', 'note-2'])
+    render(<CreateNoteEditor />)
+    expect((screen.getByRole('button', { name: 'Transpose up one octave' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Performance note editor' }), { key: 'ArrowUp', shiftKey: true })
+    expect(useAppStore.getState().projectData?.tracks[0].notes.map((note) => note.pitch)).toEqual([100, 60])
+    expect(commandHistory.canUndo()).toBe(false)
+  })
+
   it('gently quantizes selected notes and restores their timing with undo', () => {
     render(<CreateNoteEditor />)
     fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))

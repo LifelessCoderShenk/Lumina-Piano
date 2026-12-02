@@ -64,6 +64,11 @@ export function CreateNoteEditor() {
   if (project == null) return null
   const width = Math.max(80, Math.round((project.totalTicks * scale + 80) * 100) / 100)
   const execute = (command: Parameters<typeof commandHistory.execute>[0]) => commandHistory.execute(command)
+  const canTranspose = (semitones: number) => selectedNotes.length > 0
+    && selectedNotes.every((note) => note.pitch + semitones >= 21 && note.pitch + semitones <= 108)
+  const transpose = (semitones: number) => {
+    if (canTranspose(semitones)) execute(new MoveNotesCommand([...selected], semitones, 0))
+  }
   const displayedVelocity = velocityDraft ?? selectedVelocity ?? selectedNotes[0]?.velocity ?? 80
   const commitVelocity = () => {
     const nextVelocity = pendingVelocity.current
@@ -93,6 +98,12 @@ export function CreateNoteEditor() {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
       execute(new DeleteNotesCommand([...selected]))
+      return
+    }
+
+    if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault()
+      transpose(event.key === 'ArrowUp' ? 12 : -12)
       return
     }
 
@@ -127,7 +138,7 @@ export function CreateNoteEditor() {
     <section
       className={styles.editor}
       aria-label="Performance note editor"
-      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Delete Backspace Control+Z Meta+Z Control+Y Meta+Y"
+      aria-keyshortcuts="ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown ArrowLeft ArrowRight Delete Backspace Control+Z Meta+Z Control+Y Meta+Y"
       tabIndex={0}
       onKeyDown={handleEditorKeyDown}
     >
@@ -138,6 +149,10 @@ export function CreateNoteEditor() {
           <option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option>
         </select></label>
         <button type="button" disabled={selected.size === 0} onClick={() => execute(new QuantizeNotesCommand([...selected], grid, quantizeStrength))}>Quantize</button>
+        <div className={styles.zoomTools} role="group" aria-label="Transpose octave">
+          <button type="button" aria-label="Transpose down one octave" title="Down one octave (Shift+Down)" disabled={!canTranspose(-12)} onClick={() => transpose(-12)}>−8ve</button>
+          <button type="button" aria-label="Transpose up one octave" title="Up one octave (Shift+Up)" disabled={!canTranspose(12)} onClick={() => transpose(12)}>+8ve</button>
+        </div>
         <div className={styles.zoomTools} role="group" aria-label="Timeline zoom">
           <button type="button" aria-label="Zoom out timeline" title="Zoom out" onClick={() => changeZoom(0.8)}><AppIcon icon={ZoomOut} size={16} /></button>
           <button type="button" aria-label="Fit timeline" title="Fit whole take" onClick={fitTimeline}><AppIcon icon={Maximize2} size={15} /></button>
