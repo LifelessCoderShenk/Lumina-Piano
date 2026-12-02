@@ -1,4 +1,5 @@
 import { parseMidi } from './parser'
+import { MidiParseError } from './errors'
 
 import { audioScheduler } from '../audio/AudioScheduler'
 import { PlaybackEngineError, playbackEngine } from '../playback/PlaybackEngine'
@@ -55,6 +56,10 @@ export async function loadMidiFileFromPath(filePath: string): Promise<boolean> {
 
 export async function loadMidiBytes(bytes: Uint8Array): Promise<boolean> {
   const parsedProject = parseMidi(bytes)
+  // Reject empty imports before changing playback, the spatial index or the project.
+  if (!parsedProject.tracks.some((track) => track.notes.length > 0)) {
+    throw new MidiParseError('This MIDI file has no notes. Choose a file containing a piano performance.', 'NO_NOTES')
+  }
   return loadProjectData(parsedProject)
 }
 

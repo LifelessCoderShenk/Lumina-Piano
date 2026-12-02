@@ -8,6 +8,30 @@ import { resetStore, useAppStore } from '../store/store'
 import { applyLuminaProjectDocument, createLuminaProjectDocument, parseLuminaProject, serializeLuminaProject } from './luminaProject'
 import { tickToSeconds } from '../tempo/tempoMap'
 beforeEach(() => resetStore())
+
+it('keeps the current edited piece when an imported MIDI contains no notes', async () => {
+  const playable = new Midi()
+  playable.addTrack().addNote({ midi: 60, ticks: 0, durationTicks: 480, velocity: 0.7 })
+  await loadMidiBytes(playable.toArray())
+  const note = useAppStore.getState().projectData!.tracks[0].notes[0]
+  new MoveNotesCommand([note.id], 2, 10).execute()
+  const before = useAppStore.getState().projectData
+  const empty = new Midi()
+  empty.header.setTempo(100)
+  empty.addTrack()
+  await expect(loadMidiBytes(empty.toArray())).rejects.toMatchObject({ code: 'NO_NOTES' })
+  expect(useAppStore.getState().projectData).toBe(before)
+  expect(useAppStore.getState().isProjectLoaded).toBe(true)
+})
+
+it('keeps the loaded piece when MIDI parsing fails', async () => {
+  const playable = new Midi()
+  playable.addTrack().addNote({ midi: 64, ticks: 0, durationTicks: 480, velocity: 0.7 })
+  await loadMidiBytes(playable.toArray())
+  const before = useAppStore.getState().projectData
+  await expect(loadMidiBytes(new Uint8Array([1, 2, 3]))).rejects.toThrow()
+  expect(useAppStore.getState().projectData).toBe(before)
+})
 it('imports, edits, serializes and reopens a dense long MIDI with tempo changes', async () => {
   const midi = new Midi()
   midi.header.setTempo(120)
