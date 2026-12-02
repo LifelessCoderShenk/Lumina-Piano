@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import { ImagePlus, Trash2, X } from 'lucide-react'
 
 import { AppIcon } from '../AppIcon/AppIcon'
-import { type VisualizerSettings, useAppStore, visualizerSettingsInitial } from '../../store/store'
+import { type VisualizerSettings, useAppStore } from '../../store/store'
 import { ControlSection } from '../shared/ControlSection'
 import { VisualStyleControl } from '../VisualStyleControl/VisualStyleControl'
 import styles from './SettingsPanel.module.css'
@@ -93,7 +93,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       </div>
 
       <VisualStyleControl />
-      <ControlSection title="Notes" description="Style, speed and glow" defaultOpen>
+      <ControlSection title="Notes" defaultOpen>
         <label className={styles.selectControl}>
           <span>Falling notes</span>
           <select aria-label="Falling note style" value={noteStyle}
@@ -129,7 +129,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           />
           <output>{noteGlow}%</output>
         </label>
-        <ControlSection title="Fine adjustments" description="Width and opacity">
+        <ControlSection title="Advanced">
           <label className={styles.rangeControl}>
             <span>Note width</span>
             <input
@@ -156,7 +156,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           </label>
         </ControlSection>
       </ControlSection>
-      <ControlSection title="Hands & labels" description="Generated hands and note names">
+      <ControlSection title="Hands & note names">
         <label className={styles.toggleControl}>
           <input
             aria-label="Show ghost hands"
@@ -164,7 +164,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             checked={handVisualization.enabled}
             onChange={(event) => setHandVisualization({ enabled: event.target.checked })}
           />
-          <span>Ghost hands</span>
+          <span>Generated hands</span>
         </label>
         {handVisualization.enabled ? (
           <label className={`${styles.rangeControl} ${styles.subControl}`}>
@@ -180,9 +180,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             <output>{handVisualization.opacity}%</output>
           </label>
         ) : null}
-        {handVisualization.enabled ? (
+        {handVisualization.enabled && !hasNotes ? (
           <p className={styles.footerNote} role="status">
-            {hasNotes ? 'Hands follow the notes in your loaded MIDI piece during playback.' : 'Load a MIDI piece to generate hands. Live input alone does not generate hand movements.'}
+            Load a MIDI file to animate hands.
           </p>
         ) : null}
         <label className={styles.toggleControl}>
@@ -192,7 +192,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             checked={noteLabelsOnNotes}
             onChange={(event) => setNoteLabelsOnNotes(event.target.checked)}
           />
-          <span>Show names on falling notes</span>
+          <span>Names on notes</span>
         </label>
         <label className={styles.toggleControl}>
           <input
@@ -201,11 +201,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             checked={noteLabelsOnKeys}
             onChange={(event) => setNoteLabelsOnKeys(event.target.checked)}
           />
-          <span>Show names on keyboard keys</span>
+          <span>Names on keys</span>
         </label>
       </ControlSection>
-      <ControlSection title="Background" description="Scene, color or image">
-        <span className={styles.controlLabel}>Background</span>
+      <ControlSection title="Background">
         <input
           ref={backgroundImageInputRef}
           className={styles.fileInput}
@@ -307,7 +306,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           <p className={styles.imageError} role="alert">{backgroundImageError}</p>
         )}
       </ControlSection>
-      <ControlSection title="Lighting & effects" description="Ambient light and keyboard beams">
+      <ControlSection title="Lighting">
         <label className={styles.rangeControl}>
           <span>Lighting</span>
           <input
@@ -360,9 +359,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
       </ControlSection>
 
-      <p className={styles.footerNote} style={bodyTextStyle}>
-        Defaults: {visualizerSettingsInitial.aspectRatio}, {visualizerSettingsInitial.resolution}, {visualizerSettingsInitial.framerate} FPS
-      </p>
     </section>
   )
 }
