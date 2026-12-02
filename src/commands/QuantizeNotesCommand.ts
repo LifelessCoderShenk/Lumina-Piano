@@ -19,11 +19,15 @@ export class QuantizeNotesCommand implements Command {
   constructor(
     noteIds: string[],
     gridTicks: number,
+    strength = 100,
   ) {
     if (!Number.isFinite(gridTicks) || gridTicks <= 0) {
       throw new CommandError('Quantize grid must be greater than zero.', 'EMPTY_COMMAND', {
         gridTicks,
       })
+    }
+    if (!Number.isFinite(strength) || strength <= 0 || strength > 100) {
+      throw new CommandError('Quantize strength must be between 1 and 100.', 'EMPTY_COMMAND', { strength })
     }
 
     const resolved = resolveNoteTargets(noteIds)
@@ -36,7 +40,8 @@ export class QuantizeNotesCommand implements Command {
     for (const noteId of this.noteIds) {
       const target = resolved.targetsById.get(noteId)!
       const originalNote = cloneNote(target.note)
-      const quantizedStartTick = Math.round(target.note.startTick / gridTicks) * gridTicks
+      const gridStartTick = Math.round(target.note.startTick / gridTicks) * gridTicks
+      const quantizedStartTick = target.note.startTick + Math.round((gridStartTick - target.note.startTick) * strength / 100)
       const deltaTicks = quantizedStartTick - target.note.startTick
 
       this.beforeNotesById.set(noteId, originalNote)

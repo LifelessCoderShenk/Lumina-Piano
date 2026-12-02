@@ -19,7 +19,8 @@ export function CreateNoteEditor() {
   const selected = useAppStore((state) => state.selectedNoteIds)
   const currentTick = useAppStore((state) => state.currentTick)
   const isPlaying = useAppStore((state) => state.isPlaying)
-  const [grid, setGrid] = useState(120)
+  const [gridDivision, setGridDivision] = useState(4)
+  const [quantizeStrength, setQuantizeStrength] = useState(100)
   const [pixelsPerQuarter, setPixelsPerQuarter] = useState(DEFAULT_PIXELS_PER_QUARTER)
   const [preview, setPreview] = useState<DragPreview | null>(null)
   const [velocityDraft, setVelocityDraft] = useState<number | null>(null)
@@ -40,6 +41,7 @@ export function CreateNoteEditor() {
   }, [selectionKey])
 
   const ticksPerQuarter = project?.ticksPerQuarter ?? 480
+  const grid = ticksPerQuarter / gridDivision
   const scale = pixelsPerQuarter / ticksPerQuarter
   const boundedTick = clamp(currentTick, 0, project?.totalTicks ?? 0)
   useLayoutEffect(() => {
@@ -131,8 +133,11 @@ export function CreateNoteEditor() {
     >
       <div className={styles.toolbar}>
         <strong>{selected.size > 0 ? `${selected.size} selected` : 'Select notes'}</strong>
-        <label>Grid <select aria-label="Edit grid" value={grid} onChange={(event) => setGrid(Number(event.target.value))}><option value="240">1/8</option><option value="160">1/8 triplet</option><option value="120">1/16</option><option value="80">1/16 triplet</option></select></label>
-        <button type="button" disabled={selected.size === 0} onClick={() => execute(new QuantizeNotesCommand([...selected], grid))}>Quantize</button>
+        <label>Grid <select aria-label="Edit grid" value={gridDivision} onChange={(event) => setGridDivision(Number(event.target.value))}><option value="2">1/8</option><option value="3">1/8 triplet</option><option value="4">1/16</option><option value="6">1/16 triplet</option></select></label>
+        <label>Strength <select aria-label="Quantize strength" value={quantizeStrength} onChange={(event) => setQuantizeStrength(Number(event.target.value))}>
+          <option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option>
+        </select></label>
+        <button type="button" disabled={selected.size === 0} onClick={() => execute(new QuantizeNotesCommand([...selected], grid, quantizeStrength))}>Quantize</button>
         <div className={styles.zoomTools} role="group" aria-label="Timeline zoom">
           <button type="button" aria-label="Zoom out timeline" title="Zoom out" onClick={() => changeZoom(0.8)}><AppIcon icon={ZoomOut} size={16} /></button>
           <button type="button" aria-label="Fit timeline" title="Fit whole take" onClick={fitTimeline}><AppIcon icon={Maximize2} size={15} /></button>

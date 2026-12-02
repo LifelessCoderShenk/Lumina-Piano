@@ -24,6 +24,28 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('gently quantizes selected notes and restores their timing with undo', () => {
+    render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Quantize strength' }), { target: { value: '50' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Quantize' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes[0]).toMatchObject({ startTick: 110, endTick: 410, velocity: 80 })
+    expect(useAppStore.getState().projectData?.tracks[0].notes[1].startTick).toBe(480)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo note edit' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes[0].startTick).toBe(100)
+    fireEvent.click(screen.getByRole('button', { name: 'Redo note edit' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes[0].startTick).toBe(110)
+  })
+
+  it('uses the MIDI resolution for its musical grid', () => {
+    const highResolution = { ...project, ticksPerQuarter: 960 }
+    useAppStore.getState().loadProject(highResolution, buildTempoMap(project.tempoMap, 960))
+    render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quantize' }))
+    expect(useAppStore.getState().projectData?.tracks[0].notes[0]).toMatchObject({ startTick: 0, endTick: 300 })
+  })
+
   it('selects, changes, deletes, and restores notes through undoable commands', () => {
     render(<CreateNoteEditor />)
     fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
