@@ -90,6 +90,36 @@ describe('PieceFilesColumn', () => {
     expect(screen.getByRole('status').textContent).toContain('Project opened')
   })
 
+  it('reuses a MIDI library entry when the same file is imported again', async () => {
+    window.electronAPI = { openMidiFile: vi.fn(async () => 'C:/music/demo.mid') } as unknown as typeof window.electronAPI
+    useAppStore.getState().addPiece({ id: 'existing', name: 'My title', filePath: 'C:\\music\\demo.mid', type: 'midi', createdAt: 1 })
+    render(<PieceFilesColumn />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add MIDI' }))
+    await waitFor(() => expect(useAppStore.getState().currentPieceId).toBe('existing'))
+    expect(useAppStore.getState().pieces).toHaveLength(1)
+    expect(useAppStore.getState().pieces[0].name).toBe('My title')
+  })
+
+  it('removes a failed new import from the library', async () => {
+    window.electronAPI = { openMidiFile: vi.fn(async () => 'C:/music/broken.mid') } as unknown as typeof window.electronAPI
+    mockLoadMidiFileFromPath.mockRejectedValueOnce(new Error('Unreadable MIDI'))
+    render(<PieceFilesColumn />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add MIDI' }))
+    await screen.findByRole('alert')
+    expect(useAppStore.getState().pieces).toHaveLength(0)
+    expect(screen.getByRole('alert').textContent).toContain('Unreadable MIDI')
+  })
+
+  it('keeps an existing entry if its file temporarily cannot be opened', async () => {
+    window.electronAPI = { openMidiFile: vi.fn(async () => 'C:/music/demo.mid') } as unknown as typeof window.electronAPI
+    useAppStore.getState().addPiece({ id: 'existing', name: 'My title', filePath: 'C:/music/demo.mid', type: 'midi', createdAt: 1 })
+    mockLoadMidiFileFromPath.mockRejectedValueOnce(new Error('File unavailable'))
+    render(<PieceFilesColumn />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add MIDI' }))
+    await screen.findByRole('alert')
+    expect(useAppStore.getState().pieces[0].id).toBe('existing')
+  })
+
   it('only enables project saving when an editable performance is loaded', async () => {
     const { rerender } = render(<PieceFilesColumn />)
     expect(screen.getByRole('button', { name: 'Save project' }).hasAttribute('disabled')).toBe(true)

@@ -49,11 +49,19 @@ export function PieceFilesColumn({
     setActiveAction('midi'); setProjectMessage(null)
     try {
       const filePath = await picker()
-      if (!filePath || !isMidiFilePath(filePath)) return
-      const piece = createPiece(filePath)
-      addPiece(piece)
-      const loaded = await loadPiece(piece.id)
-      if (!loaded) throw new Error(useAppStore.getState().loadPieceError ?? 'Could not import MIDI.')
+      if (!filePath) return
+      if (!isMidiFilePath(filePath)) throw new Error('Choose a MIDI file (.mid or .midi).')
+      const existing = useAppStore.getState().pieces.find((piece) =>
+        piece.type === 'midi' && piece.filePath?.replace(/\\/g, '/') === filePath.replace(/\\/g, '/'))
+      const piece = existing ?? createPiece(filePath)
+      if (!existing) addPiece(piece)
+      try {
+        const loaded = await loadPiece(piece.id)
+        if (!loaded) throw new Error(useAppStore.getState().loadPieceError ?? 'Could not import MIDI.')
+      } catch (error) {
+        if (!existing) useAppStore.getState().removePiece(piece.id)
+        throw error
+      }
       onSelectPieceSource('new')
     } catch (error) {
       setProjectMessage({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import MIDI.' })
