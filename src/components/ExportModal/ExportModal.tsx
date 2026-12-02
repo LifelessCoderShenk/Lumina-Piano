@@ -54,6 +54,7 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
     if (state.phase === 'complete') {
       return (
         <ExportComplete
+          openError={state.errorMessage}
           completedFilePath={state.completedFilePath}
           onClose={() => {
             resetTransientState()

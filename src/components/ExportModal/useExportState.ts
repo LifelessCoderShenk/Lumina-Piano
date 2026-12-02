@@ -283,15 +283,22 @@ export function useExportState() {
     }))
   }, [])
 
-  const openFile = useCallback(() => {
+  const openFile = useCallback(async () => {
     const electronAPI = getElectronAPI()
     const path = latestLocalStateRef.current.completedFilePath
 
-    if (electronAPI == null || path == null || path.length === 0) {
+    if (path == null || path.length === 0) {
       return
     }
-
-    void electronAPI.shell.openPath(path).catch(() => undefined)
+    try {
+      if (electronAPI == null) throw new Error('Desktop file access is unavailable.')
+      await electronAPI.shell.openPath(path)
+      setLocalState((previous) => previous.completedFilePath === path
+        ? { ...previous, errorMessage: null } : previous)
+    } catch {
+      setLocalState((previous) => previous.completedFilePath === path
+        ? { ...previous, errorMessage: 'Could not open the video. Open the saved file in your video player.' } : previous)
+    }
   }, [])
 
   return {

@@ -39,7 +39,7 @@ export function ExportProgress({
         <div className={styles.formatRow}>
           <div className={styles.formatChip}>
             <AppIcon className={styles.formatIcon} icon={Film} size={16} />
-            <span>MP4 (H.264)</span>
+            <span>MP4</span>
           </div>
         </div>
       </section>
@@ -51,22 +51,7 @@ export function ExportProgress({
         </p>
       </section>
 
-      <div className={styles.switchColumn}>
-        <label className={styles.switchRow}>
-          <span className={styles.switchLabel}>Include Audio</span>
-          <span className={styles.switchControl}>
-            <input
-              checked={includeAudio}
-              className={styles.switchInput}
-              disabled
-              readOnly
-              type="checkbox"
-            />
-            <span className={styles.switchTrack} />
-            <span className={styles.switchThumb} />
-          </span>
-        </label>
-      </div>
+      <p className={styles.settingsSummary}>{includeAudio ? 'Audio included' : 'Video only'}</p>
 
       <section className={styles.progressSection}>
         <div className={styles.progressHeading}>

@@ -2,12 +2,14 @@ import { ProgressBar } from './ExportProgress'
 import styles from './ExportComplete.module.css'
 
 interface ExportCompleteProps {
+  openError?: string | null
   completedFilePath: string | null
   onClose(): void
   onOpenFile(): void
 }
 
 export function ExportComplete({
+  openError,
   completedFilePath,
   onClose,
   onOpenFile,
@@ -22,7 +24,9 @@ export function ExportComplete({
 
       <div className={styles.textBlock}>
         <h3 className={styles.title}>Export complete</h3>
-        <p className={styles.fileName}>{fileName}</p>
+        <p className={styles.fileName} title={completedFilePath ?? undefined}>{fileName}</p>
+        {openError && <p role="alert">{openError}</p>}
+        {openError && completedFilePath && <p className={styles.fileName}>{completedFilePath}</p>}
       </div>
 
       <div className={styles.progressBlock}>
@@ -43,6 +47,7 @@ export function ExportComplete({
         </button>
         <button
           className={styles.openButton}
+          disabled={!completedFilePath}
           onClick={onOpenFile}
           type="button"
         >
