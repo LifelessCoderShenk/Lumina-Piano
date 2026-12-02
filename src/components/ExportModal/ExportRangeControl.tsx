@@ -13,28 +13,37 @@ export function ExportRangeControl({ range, onChange }: {
   const tempo = useAppStore((state) => state.precomputedTempoMap)
   const tick = useAppStore((state) => state.currentTick)
   const playing = useAppStore((state) => state.isPlaying)
+  const loopStart = useAppStore((state) => state.loopStartTick)
+  const loopEnd = useAppStore((state) => state.loopEndTick)
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const previewToken = useRef(0)
   const ownedPlayback = useRef(false)
+  const restoreLoop = useRef<boolean | null>(null)
+  const releasePlayback = () => {
+    if (ownedPlayback.current) playbackEngine.pause()
+    ownedPlayback.current = false
+    if (restoreLoop.current !== null) {
+      useAppStore.setState({ loopEnabled: restoreLoop.current })
+      restoreLoop.current = null
+    }
+  }
   const duration = project && tempo ? tickToSeconds(project.totalTicks, tempo) : 0
   const current = tempo ? tickToSeconds(tick, tempo) : 0
   const valid = !!range && Number.isFinite(range.startSeconds) && Number.isFinite(range.endSeconds)
     && range.startSeconds >= 0 && range.endSeconds > range.startSeconds && range.endSeconds <= duration + 0.001
   const stop = () => {
     previewToken.current++
-    if (ownedPlayback.current) playbackEngine.pause()
-    ownedPlayback.current = false
+    releasePlayback()
     setPreviewing(false)
   }
   useEffect(() => () => {
     previewToken.current++
-    if (ownedPlayback.current) playbackEngine.pause()
+    releasePlayback()
   }, [])
   useEffect(() => {
     if (previewing && (!valid || current >= range!.endSeconds || !playing)) {
-      if (ownedPlayback.current) playbackEngine.pause()
-      ownedPlayback.current = false
+      releasePlayback()
       setPreviewing(false)
     }
   }, [previewing, valid, current, range, playing])
@@ -49,6 +58,8 @@ export function ExportRangeControl({ range, onChange }: {
       playbackEngine.seek(secondsToTick(range.startSeconds, tempo))
       await audioScheduler.warmUp()
       if (token !== previewToken.current) return
+      restoreLoop.current = useAppStore.getState().loopEnabled
+      useAppStore.setState({ loopEnabled: false })
       ownedPlayback.current = true
       playbackEngine.seek(secondsToTick(range.startSeconds, tempo))
       playbackEngine.play()
@@ -64,6 +75,11 @@ export function ExportRangeControl({ range, onChange }: {
       </select>
     </label>
     {range && <>
+      {tempo && loopEnd > loopStart && loopStart >= 0 && loopEnd <= project.totalTicks &&
+        <button className={styles.browseButton} type="button" onClick={() => update({
+          startSeconds: tickToSeconds(loopStart, tempo),
+          endSeconds: tickToSeconds(loopEnd, tempo),
+        })}>Use loop selection</button>}
       {(['startSeconds', 'endSeconds'] as const).map((key) => <div className={styles.pathRow} key={key}>
         <label className={styles.rangeTime}>
           <span>{key === 'startSeconds' ? 'Start (seconds)' : 'End (seconds)'}</span>

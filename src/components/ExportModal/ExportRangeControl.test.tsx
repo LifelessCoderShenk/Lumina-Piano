@@ -39,3 +39,36 @@ it('does not offer playback for an invalid passage', () => {
   expect(screen.getByRole('alert')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Preview passage' })).toBeNull()
 })
+
+it('uses the loop selection with tempo changes', () => {
+  const tempoMap = [
+    { tick: 0, bpm: 120, microsecondsPerBeat: 500000 },
+    { tick: 960, bpm: 60, microsecondsPerBeat: 1000000 },
+  ]
+  useAppStore.setState({ precomputedTempoMap: buildTempoMap(tempoMap, 480), loopStartTick: 480, loopEndTick: 1920 })
+  const onChange = vi.fn()
+  render(<ExportRangeControl range={{ startSeconds: 0, endSeconds: 4 }} onChange={onChange} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Use loop selection' }))
+  expect(onChange).toHaveBeenCalledWith({ startSeconds: 0.5, endSeconds: 3 })
+})
+
+it('bypasses looping during preview and restores it when the passage ends', async () => {
+  useAppStore.setState({ loopEnabled: true, loopStartTick: 0, loopEndTick: 960 })
+  render(<ExportRangeControl range={{ startSeconds: 1, endSeconds: 2 }} onChange={() => undefined} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Preview passage' }))
+  await waitFor(() => expect(playback.play).toHaveBeenCalledTimes(1))
+  expect(useAppStore.getState().loopEnabled).toBe(false)
+  act(() => useAppStore.setState({ currentTick: 1920 }))
+  await waitFor(() => expect(useAppStore.getState().loopEnabled).toBe(true))
+  expect(useAppStore.getState().isPlaying).toBe(false)
+})
+
+it('restores looping and pauses when closing an active preview', async () => {
+  useAppStore.setState({ loopEnabled: true, loopStartTick: 0, loopEndTick: 960 })
+  const view = render(<ExportRangeControl range={{ startSeconds: 1, endSeconds: 2 }} onChange={() => undefined} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Preview passage' }))
+  await waitFor(() => expect(playback.play).toHaveBeenCalledTimes(1))
+  view.unmount()
+  expect(useAppStore.getState().loopEnabled).toBe(true)
+  expect(useAppStore.getState().isPlaying).toBe(false)
+})
