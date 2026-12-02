@@ -24,6 +24,33 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('duplicates a phrase on the grid, selects the copy, and supports undo and redo', () => {
+    useAppStore.getState().selectNotes(['note-1', 'note-2'])
+    render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate selected phrase' }))
+    const notes = useAppStore.getState().projectData!.tracks[0].notes
+    const copies = notes.filter((note) => !['note-1', 'note-2'].includes(note.id))
+    expect(copies.map(({ startTick, endTick, pitch, velocity }) => ({ startTick, endTick, pitch, velocity }))).toEqual([
+      { startTick: 820, endTick: 1120, pitch: 60, velocity: 80 },
+      { startTick: 1200, endTick: 1440, pitch: 64, velocity: 42 },
+    ])
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(copies.map((note) => note.id)))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo note edit' }))
+    expect(useAppStore.getState().projectData!.tracks[0].notes).toEqual(project.tracks[0].notes)
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(['note-1', 'note-2']))
+    fireEvent.click(screen.getByRole('button', { name: 'Redo note edit' }))
+    expect(useAppStore.getState().projectData!.tracks[0].notes).toEqual(notes)
+  })
+
+  it('duplicates with the keyboard without handling text input shortcuts', () => {
+    useAppStore.getState().selectNotes(['note-1'])
+    render(<CreateNoteEditor />)
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Edit grid' }), { key: 'd', ctrlKey: true })
+    expect(useAppStore.getState().projectData!.tracks[0].notes).toHaveLength(2)
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Performance note editor' }), { key: 'd', ctrlKey: true })
+    expect(useAppStore.getState().projectData!.tracks[0].notes).toHaveLength(3)
+  })
+
   it('transposes a phrase by an octave without changing its rhythm or dynamics', () => {
     render(<CreateNoteEditor />)
     fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))

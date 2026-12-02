@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Maximize2, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
+import { CopyPlus, Maximize2, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
 
-import { DeleteNotesCommand, MoveNotesCommand, QuantizeNotesCommand, ResizeNotesCommand, SetNoteVelocityCommand, commandHistory } from '../../commands'
+import { DeleteNotesCommand, DuplicateNotesCommand, MoveNotesCommand, QuantizeNotesCommand, ResizeNotesCommand, SetNoteVelocityCommand, commandHistory } from '../../commands'
 import { playbackEngine } from '../../playback/PlaybackEngine'
 import { useAppStore } from '../../store/store'
 import { AppIcon } from '../AppIcon/AppIcon'
@@ -82,6 +82,11 @@ export function CreateNoteEditor() {
 
     const key = event.key.toLowerCase()
     const modifier = event.ctrlKey || event.metaKey
+    if (modifier && key === 'd') {
+      event.preventDefault()
+      if (selected.size > 0) execute(new DuplicateNotesCommand([...selected], grid))
+      return
+    }
     if (modifier && key === 'z') {
       event.preventDefault()
       if (event.shiftKey) commandHistory.redo()
@@ -138,7 +143,7 @@ export function CreateNoteEditor() {
     <section
       className={styles.editor}
       aria-label="Performance note editor"
-      aria-keyshortcuts="ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown ArrowLeft ArrowRight Delete Backspace Control+Z Meta+Z Control+Y Meta+Y"
+      aria-keyshortcuts="ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown ArrowLeft ArrowRight Delete Backspace Control+D Meta+D Control+Z Meta+Z Control+Y Meta+Y"
       tabIndex={0}
       onKeyDown={handleEditorKeyDown}
     >
@@ -185,6 +190,7 @@ export function CreateNoteEditor() {
         </label>
         <button type="button" aria-label="Undo note edit" disabled={!commandHistory.canUndo()} onClick={() => commandHistory.undo()}><AppIcon icon={Undo2} size={16} /></button>
         <button type="button" aria-label="Redo note edit" disabled={!commandHistory.canRedo()} onClick={() => commandHistory.redo()}><AppIcon icon={Redo2} size={16} /></button>
+        <button type="button" aria-label="Duplicate selected phrase" title="Duplicate phrase (Ctrl/Cmd+D)" disabled={selected.size === 0} onClick={() => execute(new DuplicateNotesCommand([...selected], grid))}><AppIcon icon={CopyPlus} size={16} /></button>
         <button type="button" aria-label="Delete selected notes" disabled={selected.size === 0} onClick={() => execute(new DeleteNotesCommand([...selected]))}><AppIcon icon={Trash2} size={16} /></button>
       </div>
       <div ref={rollRef} className={styles.roll} aria-label="Note timeline">
