@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CopyPlus, Maximize2, Redo2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
+import { CopyPlus, Maximize2, Redo2, Repeat2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { DeleteNotesCommand, DuplicateNotesCommand, MoveNotesCommand, QuantizeNotesCommand, ResizeNotesCommand, SetNoteVelocityCommand, commandHistory } from '../../commands'
 import { playbackEngine } from '../../playback/PlaybackEngine'
@@ -19,6 +19,9 @@ export function CreateNoteEditor() {
   const selected = useAppStore((state) => state.selectedNoteIds)
   const currentTick = useAppStore((state) => state.currentTick)
   const isPlaying = useAppStore((state) => state.isPlaying)
+  const loopEnabled = useAppStore((state) => state.loopEnabled)
+  const loopStart = useAppStore((state) => state.loopStartTick)
+  const loopEnd = useAppStore((state) => state.loopEndTick)
   const [gridDivision, setGridDivision] = useState(4)
   const [quantizeStrength, setQuantizeStrength] = useState(100)
   const [pixelsPerQuarter, setPixelsPerQuarter] = useState(DEFAULT_PIXELS_PER_QUARTER)
@@ -64,6 +67,14 @@ export function CreateNoteEditor() {
   if (project == null) return null
   const width = Math.max(80, Math.round((project.totalTicks * scale + 80) * 100) / 100)
   const execute = (command: Parameters<typeof commandHistory.execute>[0]) => commandHistory.execute(command)
+  const selectionStart = selectedNotes.length ? Math.floor(Math.min(...selectedNotes.map((note) => note.startTick)) / grid) * grid : 0
+  const selectionEnd = selectedNotes.length ? Math.min(project.totalTicks, Math.ceil(Math.max(...selectedNotes.map((note) => note.endTick)) / grid) * grid) : 0
+  const selectionLoopActive = loopEnabled && loopStart === Math.round(selectionStart) && loopEnd === Math.round(selectionEnd)
+  const loopSelection = () => {
+    if (selectionEnd <= selectionStart) return
+    useAppStore.getState().setLoop(!selectionLoopActive, selectionStart, selectionEnd)
+    if (!selectionLoopActive) playbackEngine.seek(selectionStart)
+  }
   const canTranspose = (semitones: number) => selectedNotes.length > 0
     && selectedNotes.every((note) => note.pitch + semitones >= 21 && note.pitch + semitones <= 108)
   const transpose = (semitones: number) => {
@@ -149,6 +160,7 @@ export function CreateNoteEditor() {
     >
       <div className={styles.toolbar}>
         <strong>{selected.size > 0 ? `${selected.size} selected` : 'Select notes'}</strong>
+        <button type="button" aria-label="Loop selected phrase" aria-pressed={selectionLoopActive} title="Loop selected phrase" disabled={selectionEnd <= selectionStart} onClick={loopSelection}><AppIcon icon={Repeat2} size={16} /></button>
         <label>Grid <select aria-label="Edit grid" value={gridDivision} onChange={(event) => setGridDivision(Number(event.target.value))}><option value="2">1/8</option><option value="3">1/8 triplet</option><option value="4">1/16</option><option value="6">1/16 triplet</option></select></label>
         <label>Strength <select aria-label="Quantize strength" value={quantizeStrength} onChange={(event) => setQuantizeStrength(Number(event.target.value))}>
           <option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option>
@@ -195,6 +207,7 @@ export function CreateNoteEditor() {
       </div>
       <div ref={rollRef} className={styles.roll} aria-label="Note timeline">
         <div className={styles.rollContent} style={{ width, minWidth: '100%', height: ROW_HEIGHT * 88, backgroundSize: `100% ${ROW_HEIGHT}px, ${pixelsPerQuarter}px 100%` }} onPointerDown={seekFromTimeline}>
+          {loopEnabled && loopEnd > loopStart ? <div className={styles.loopRegion} data-testid="note-editor-loop" style={{ left: loopStart * scale, width: (loopEnd - loopStart) * scale }} aria-hidden="true" /> : null}
           <div className={styles.playhead} data-testid="note-editor-playhead" style={{ left: boundedTick * scale }} aria-hidden="true" />
           {notes.map((note) => {
             const isSelected = selected.has(note.id)

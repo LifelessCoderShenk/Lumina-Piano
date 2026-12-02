@@ -10,6 +10,10 @@
 .velocityValue { width:32px; color:#eef4fb; font-variant-numeric:tabular-nums; text-align:right; }
 .toolbar button { display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:28px; border:1px solid #3a4652; border-radius:4px; background:#161c23; color:#e8f2fc; font:inherit; cursor:pointer; }
 .toolbar button:disabled { opacity:.35; cursor:default; }
+.toolbar { overflow-x:auto; flex-shrink:0; }
+.toolbar > * { flex-shrink:0; }
+.toolbar button[aria-pressed="true"] { background:#203d58; border-color:#78b6ff; color:#b8dcff; }
+.loopRegion { position:absolute; top:0; bottom:0; background:rgba(120,182,255,.08); border-inline:1px solid rgba(120,182,255,.55); box-sizing:border-box; pointer-events:none; }
 .zoomTools { display:flex; gap:2px; }
 .zoomTools button { min-width:28px; }
 .roll { position:relative; flex:1; overflow:auto; background-color:#11151a; background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px); background-size:100% 9px,90px 100%; }

@@ -24,6 +24,32 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('loops the selected phrase on grid boundaries and toggles it off', () => {
+    useAppStore.getState().selectNotes(['note-1', 'note-2'])
+    render(<CreateNoteEditor />)
+    const button = screen.getByRole('button', { name: 'Loop selected phrase' })
+    fireEvent.click(button)
+    expect(useAppStore.getState()).toMatchObject({ loopEnabled: true, loopStartTick: 0, loopEndTick: 720, currentTick: 0, isPlaying: false })
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('note-editor-loop').style.width).toBe('135px')
+    fireEvent.click(button)
+    expect(useAppStore.getState().loopEnabled).toBe(false)
+    expect(screen.queryByTestId('note-editor-loop')).toBeNull()
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(['note-1', 'note-2']))
+    expect(commandHistory.canUndo()).toBe(false)
+  })
+
+  it('replaces the loop with a newly selected phrase and disables the control without notes', () => {
+    render(<CreateNoteEditor />)
+    const button = screen.getByRole('button', { name: 'Loop selected phrase' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
+    fireEvent.click(button)
+    fireEvent.click(screen.getByRole('button', { name: 'E4 at tick 480' }))
+    fireEvent.click(button)
+    expect(useAppStore.getState()).toMatchObject({ loopEnabled: true, loopStartTick: 480, loopEndTick: 720, currentTick: 480 })
+  })
+
   it('duplicates a phrase on the grid, selects the copy, and supports undo and redo', () => {
     useAppStore.getState().selectNotes(['note-1', 'note-2'])
     render(<CreateNoteEditor />)
