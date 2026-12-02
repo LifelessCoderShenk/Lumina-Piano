@@ -16,14 +16,15 @@ import type { VisualizerSettings } from '../store/types'
 import { secondsToTick, tickToSeconds } from '../tempo/tempoMap'
 import { resolveExportDimensions } from './exportDimensions'
 import { ExportError } from './errors'
-import type { ExportProgress, ExportResolution, ExportSettings } from './types'
+import type { ExportProgress, ExportResolution, ExportSettings, ExportQuality } from './types'
 
 const AUDIO_PROGRESS_START = 0.85
 const COMBINING_PROGRESS = 0.95
 const KEYFRAME_INTERVAL_SECONDS = 2
-const MIN_VP9_VIDEO_BITRATE = 8_000_000
-const MAX_VP9_VIDEO_BITRATE = 80_000_000
-const VP9_BITS_PER_PIXEL_PER_FRAME = 0.16
+// Fine particles and moving note textures need more detail than ordinary footage.
+const MIN_VP9_VIDEO_BITRATE = 12_000_000
+const MAX_VP9_VIDEO_BITRATE = 120_000_000
+const VP9_BITS_PER_PIXEL_PER_FRAME = 0.28
 const AUDIO_PROGRESS_STEPS_PER_SECOND = 10
 const EXPORT_LEAD_IN_SECONDS = 0
 const EXPORT_TAIL_SECONDS = 0
@@ -274,7 +275,7 @@ export class ExportEngine {
     })
 
     videoEncoder.configure({
-      bitrate: getVp9VideoBitrate(settings.resolution.width, settings.resolution.height, settings.fps),
+      bitrate: getVp9VideoBitrate(settings.resolution.width, settings.resolution.height, settings.fps, settings.quality),
       codec: 'vp09.00.10.08',
       framerate: settings.fps,
       height: settings.resolution.height,
@@ -492,6 +493,9 @@ export function validateSettings(
   settings: ExportSettings,
   visualizerSettings: VisualizerSettings,
 ): ExportJobSettings {
+  if (settings.quality != null && !['standard', 'high', 'maximum'].includes(settings.quality)) {
+    throw new ExportError('Export quality is invalid.', 'INVALID_SETTINGS')
+  }
   if (visualizerSettings.framerate !== 30 && visualizerSettings.framerate !== 60) {
     throw new ExportError('Export fps is invalid.', 'INVALID_SETTINGS', settings)
   }
@@ -517,12 +521,13 @@ export function validateSettings(
   }
 }
 
-export function getVp9VideoBitrate(width: number, height: number, fps: number): number {
+export function getVp9VideoBitrate(width: number, height: number, fps: number, quality: ExportQuality = 'high'): number {
   const pixelsPerSecond = Math.max(1, width) * Math.max(1, height) * Math.max(1, fps)
+  const factor = quality === 'standard' ? 0.6 : quality === 'maximum' ? 1.5 : 1
   return Math.round(clamp(
-    pixelsPerSecond * VP9_BITS_PER_PIXEL_PER_FRAME,
-    MIN_VP9_VIDEO_BITRATE,
-    MAX_VP9_VIDEO_BITRATE,
+    pixelsPerSecond * VP9_BITS_PER_PIXEL_PER_FRAME * factor,
+    MIN_VP9_VIDEO_BITRATE * factor,
+    MAX_VP9_VIDEO_BITRATE * factor,
   ))
 }
 

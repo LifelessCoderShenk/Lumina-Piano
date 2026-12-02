@@ -4,6 +4,13 @@
   gap: 18px;
 }
 
+.formatSummary {
+  margin: 0;
+  color: #b8c1cc;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .section {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,7 @@
+export type ExportQuality = 'standard' | 'high' | 'maximum'
+
 export interface ExportSettings {
+  quality?: ExportQuality
   outputPath: string
   includeAudio: boolean
 }

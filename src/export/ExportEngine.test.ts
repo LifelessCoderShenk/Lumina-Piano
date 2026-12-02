@@ -415,9 +415,20 @@ describe('ExportEngine', () => {
   })
 
   it('scales VP9 bitrate with export pixels and framerate', () => {
-    expect(getVp9VideoBitrate(1280, 720, 30)).toBe(8_000_000)
-    expect(getVp9VideoBitrate(1920, 1080, 30)).toBe(9_953_280)
-    expect(getVp9VideoBitrate(3840, 2160, 60)).toBe(79_626_240)
+    expect(getVp9VideoBitrate(1280, 720, 30)).toBe(12_000_000)
+    expect(getVp9VideoBitrate(1920, 1080, 30)).toBe(17_418_240)
+    expect(getVp9VideoBitrate(3840, 2160, 60)).toBe(120_000_000)
+  })
+
+  it('preserves quality tiers at both HD and the 4K bitrate ceiling', () => {
+    for (const [width, height, fps] of [[1920, 1080, 30], [3840, 2160, 60]]) {
+      const standard = getVp9VideoBitrate(width, height, fps, 'standard')
+      const high = getVp9VideoBitrate(width, height, fps, 'high')
+      const maximum = getVp9VideoBitrate(width, height, fps, 'maximum')
+      expect(standard).toBeLessThan(high)
+      expect(high).toBeLessThan(maximum)
+      expect(maximum).toBeLessThanOrEqual(180_000_000)
+    }
   })
 
   it('snapshots visualizer settings when export begins', async () => {

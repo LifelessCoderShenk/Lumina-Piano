@@ -8,6 +8,8 @@ import { ExportSettings } from './ExportSettings'
 import { ExportSheetShell } from './ExportSheetShell'
 import { useExportState } from './useExportState'
 import styles from './ExportModal.module.css'
+import { useAppStore } from '../../store/store'
+import { resolveExportDimensions } from '../../export/exportDimensions'
 
 export interface ExportModalProps {
   isOpen: boolean
@@ -16,6 +18,9 @@ export interface ExportModalProps {
 }
 
 export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalProps) {
+  const visualizerSettings = useAppStore((store) => store.visualizerSettings)
+  const dimensions = resolveExportDimensions(visualizerSettings.resolution, visualizerSettings.aspectRatio)
+  const formatLabel = `${dimensions.width} × ${dimensions.height} · ${visualizerSettings.framerate} fps · MP4`
   const {
     browseOutputPath,
     cancelExport,
@@ -23,6 +28,7 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
     openFile,
     resetTransientState,
     setIncludeAudio,
+    setQuality,
     setOutputPath,
     startExport,
     state,
@@ -109,6 +115,9 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
 
     return (
       <ExportSettings
+        formatLabel={formatLabel}
+        quality={state.quality}
+        onQualityChange={setQuality}
         includeAudio={state.includeAudio}
         onBrowse={() => {
           void browseOutputPath()
@@ -123,12 +132,14 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
       />
     )
   }, [
+    formatLabel,
     browseOutputPath,
     cancelExport,
     onClose,
     openFile,
     resetTransientState,
     setIncludeAudio,
+    setQuality,
     setOutputPath,
     startDisabled,
     startExport,

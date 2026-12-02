@@ -308,7 +308,7 @@ export function createPerformanceMuxArgs(options: PerformanceMuxOptions): string
   }
 
   if (options.outputPath.toLowerCase().endsWith('.mp4')) {
-    args.push('-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p')
+    args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p')
     if (audioLabels.length > 0) args.push('-c:a', 'aac', '-b:a', '192k')
     args.push('-movflags', '+faststart')
   } else {

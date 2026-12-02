@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { exportEngine } from '../../export/ExportEngine'
 import { resolveExportDimensions } from '../../export/exportDimensions'
-import type { ExportProgress, ExportSettings } from '../../export/types'
+import type { ExportProgress, ExportSettings, ExportQuality } from '../../export/types'
 import { getAppState, useExportState as useStoreExportState } from '../../store/store'
 import type { VisualizerSettings } from '../../store/types'
 
 export type ExportPhase = 'idle' | 'exporting' | 'complete' | 'error'
 
 export interface ExportModalState {
+  quality: ExportQuality
   phase: ExportPhase
   outputPath: string
   includeAudio: boolean
@@ -37,6 +38,7 @@ type LocalExportState = Omit<
 const DEFAULT_OUTPUT_PATH = 'export.mp4'
 
 const INITIAL_LOCAL_STATE: LocalExportState = {
+  quality: 'high',
   completedFilePath: null,
   errorMessage: null,
   formatSummary: null,
@@ -134,6 +136,10 @@ export function useExportState() {
     }))
   }, [])
 
+  const setQuality = useCallback((quality: ExportQuality) => {
+    setLocalState((previousState) => ({ ...previousState, quality }))
+  }, [])
+
   const setIncludeAudio = useCallback((includeAudio: boolean) => {
     setLocalState((previousState) => ({
       ...previousState,
@@ -221,6 +227,7 @@ export function useExportState() {
     }))
 
     const settings: ExportSettings = {
+      quality: currentState.quality,
       includeAudio: currentState.includeAudio,
       outputPath,
     }
@@ -294,6 +301,7 @@ export function useExportState() {
     openFile,
     resetTransientState,
     setIncludeAudio,
+    setQuality,
     setOutputPath,
     startExport,
     state,

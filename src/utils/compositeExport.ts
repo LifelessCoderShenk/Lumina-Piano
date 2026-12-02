@@ -459,7 +459,7 @@ export function resolveCompositeRecorderOptions(
 /** Uses a VP9-quality pixel budget while preventing unreasonable file sizes. */
 export function resolveCompositeVideoBitrate(width: number, height: number, frameRate: number): number {
   const pixelRate = Math.max(1, Math.round(width)) * Math.max(1, Math.round(height)) * Math.max(1, frameRate)
-  return Math.min(45_000_000, Math.max(6_000_000, Math.round(pixelRate * 0.18)))
+  return Math.min(120_000_000, Math.max(12_000_000, Math.round(pixelRate * 0.28)))
 }
 
 /** Captures untransformed preview dimensions before a native-size export starts. */
