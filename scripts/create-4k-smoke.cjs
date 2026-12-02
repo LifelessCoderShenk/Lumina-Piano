@@ -8,6 +8,9 @@ const root=path.resolve(__dirname,'../.tmp/create-4k-smoke');
 const ffmpeg=require('ffmpeg-static');
 const durationSeconds=Number(process.env.LUMINA_STRESS_SECONDS || 60);
 if(!Number.isFinite(durationSeconds)||durationSeconds<2||durationSeconds>1800)throw new Error('LUMINA_STRESS_SECONDS must be between 2 and 1800');
+const range=process.env.LUMINA_EXPORT_START==null?undefined:{startSeconds:Number(process.env.LUMINA_EXPORT_START),endSeconds:Number(process.env.LUMINA_EXPORT_END)};
+if(range&&(!Number.isFinite(range.startSeconds)||!Number.isFinite(range.endSeconds)||range.startSeconds<0||range.endSeconds<=range.startSeconds||range.endSeconds>durationSeconds))throw new Error('Invalid smoke export range');
+const expectedFrames=Math.ceil((range?range.endSeconds-range.startSeconds:durationSeconds)*30);
 app.setPath('userData',path.join(root,'profile'));
 function checked(value) {
  const resolved=path.resolve(value);
@@ -48,8 +51,8 @@ app.whenReady().then(async()=>{
    const previousSize={width:canvas.width,height:canvas.height};
    const engine=new ExportEngine();let frames=0;
    engine.onProgress(p=>{frames=Math.max(frames,p.framesRendered);window.stressProgress(p.phase);});
-   await engine.export({outputPath:${JSON.stringify(output)},includeAudio:true});
-   if(frames!==${durationSeconds}*30)throw new Error('Unexpected export frame count: '+frames);
+   await engine.export({outputPath:${JSON.stringify(output)},includeAudio:true,range:${JSON.stringify(range) ?? 'undefined'}});
+   if(frames!==${expectedFrames})throw new Error('Unexpected export frame count: '+frames);
    if(useAppStore.getState().isExporting)throw new Error('Export flag stuck');
    if(canvas.width!==previousSize.width||canvas.height!==previousSize.height)throw new Error('Preview dimensions not restored '+JSON.stringify({previousSize,after:{width:canvas.width,height:canvas.height},store:{width:useAppStore.getState().viewportWidth,height:useAppStore.getState().viewportHeight}}));
    await renderer.destroy();registerActiveVisualizerRenderer(null);

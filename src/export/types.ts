@@ -1,6 +1,7 @@
 export type ExportQuality = 'standard' | 'high' | 'maximum'
 
 export interface ExportSettings {
+  range?: { startSeconds: number; endSeconds: number }
   quality?: ExportQuality
   outputPath: string
   includeAudio: boolean

@@ -420,6 +420,27 @@ describe('ExportEngine', () => {
     expect(getVp9VideoBitrate(3840, 2160, 60)).toBe(120_000_000)
   })
 
+  it('renders only the selected passage with output timestamps starting at zero', async () => {
+    loadProject(3840)
+    await new ExportEngine().export(createSettings({ includeAudio: false, range: { startSeconds: 1, endSeconds: 2 } }))
+    const tempo = useAppStore.getState().precomputedTempoMap!
+    const rendered = mockRenderFrame.mock.calls.filter((call) => call[1]?.animationTimeSeconds != null)
+    expect(rendered).toHaveLength(useAppStore.getState().visualizerSettings.framerate)
+    expect(rendered[0][0]).toBe(secondsToTick(1, tempo))
+    expect(rendered.at(-1)![0]).toBeLessThan(secondsToTick(2, tempo))
+  })
+
+  it.each([
+    { startSeconds: 2, endSeconds: 1 },
+    { startSeconds: -1, endSeconds: 1 },
+    { startSeconds: 0, endSeconds: 1000 },
+    { startSeconds: Number.NaN, endSeconds: 1 },
+  ])('rejects an invalid passage before starting offline rendering: %j', async (range) => {
+    loadProject(3840)
+    await expect(new ExportEngine().export(createSettings({ range }))).rejects.toMatchObject({ code: 'INVALID_SETTINGS' })
+    expect(mockBeginOfflineRender).not.toHaveBeenCalled()
+  })
+
   it('preserves quality tiers at both HD and the 4K bitrate ceiling', () => {
     for (const [width, height, fps] of [[1920, 1080, 30], [3840, 2160, 60]]) {
       const standard = getVp9VideoBitrate(width, height, fps, 'standard')

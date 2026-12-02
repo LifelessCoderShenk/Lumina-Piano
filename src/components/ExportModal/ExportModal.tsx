@@ -10,6 +10,8 @@ import { useExportState } from './useExportState'
 import styles from './ExportModal.module.css'
 import { useAppStore } from '../../store/store'
 import { resolveExportDimensions } from '../../export/exportDimensions'
+import { ExportRangeControl } from './ExportRangeControl'
+import { tickToSeconds } from '../../tempo/tempoMap'
 
 export interface ExportModalProps {
   isOpen: boolean
@@ -19,6 +21,8 @@ export interface ExportModalProps {
 
 export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalProps) {
   const visualizerSettings = useAppStore((store) => store.visualizerSettings)
+  const project = useAppStore((store) => store.projectData)
+  const tempo = useAppStore((store) => store.precomputedTempoMap)
   const dimensions = resolveExportDimensions(visualizerSettings.resolution, visualizerSettings.aspectRatio)
   const formatLabel = `${dimensions.width} × ${dimensions.height} · ${visualizerSettings.framerate} fps · MP4`
   const {
@@ -29,6 +33,7 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
     resetTransientState,
     setIncludeAudio,
     setQuality,
+    setRange,
     setOutputPath,
     startExport,
     state,
@@ -36,7 +41,10 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
 
   const isExporting = state.phase === 'exporting'
   const canDismiss = !isExporting
-  const startDisabled = state.outputPath.trim().length === 0
+  const duration = project && tempo ? tickToSeconds(project.totalTicks, tempo) : 0
+  const invalidRange = state.range != null && (!Number.isFinite(state.range.startSeconds) || !Number.isFinite(state.range.endSeconds)
+    || state.range.startSeconds < 0 || state.range.endSeconds <= state.range.startSeconds || state.range.endSeconds > duration + 0.001)
+  const startDisabled = state.outputPath.trim().length === 0 || invalidRange
 
   useEffect(() => {
     if (!isOpen) {
@@ -130,9 +138,10 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
         }}
         outputPath={state.outputPath}
         startDisabled={startDisabled}
-      />
+      ><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
     )
   }, [
+    setRange,
     formatLabel,
     browseOutputPath,
     cancelExport,

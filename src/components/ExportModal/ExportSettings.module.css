@@ -4,6 +4,8 @@
   gap: 18px;
 }
 
+.rangeTime { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6px; font-size: 12px; }
+
 .formatSummary {
   margin: 0;
   color: #b8c1cc;

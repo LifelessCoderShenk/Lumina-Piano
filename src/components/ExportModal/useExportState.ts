@@ -5,10 +5,12 @@ import { resolveExportDimensions } from '../../export/exportDimensions'
 import type { ExportProgress, ExportSettings, ExportQuality } from '../../export/types'
 import { getAppState, useExportState as useStoreExportState } from '../../store/store'
 import type { VisualizerSettings } from '../../store/types'
+import { playbackEngine } from '../../playback/PlaybackEngine'
 
 export type ExportPhase = 'idle' | 'exporting' | 'complete' | 'error'
 
 export interface ExportModalState {
+  range?: ExportSettings['range']
   quality: ExportQuality
   phase: ExportPhase
   outputPath: string
@@ -140,6 +142,10 @@ export function useExportState() {
     setLocalState((previousState) => ({ ...previousState, quality }))
   }, [])
 
+  const setRange = useCallback((range: ExportSettings['range']) => {
+    setLocalState((previousState) => ({ ...previousState, range }))
+  }, [])
+
   const setIncludeAudio = useCallback((includeAudio: boolean) => {
     setLocalState((previousState) => ({
       ...previousState,
@@ -227,12 +233,14 @@ export function useExportState() {
     }))
 
     const settings: ExportSettings = {
+      range: currentState.range,
       quality: currentState.quality,
       includeAudio: currentState.includeAudio,
       outputPath,
     }
 
     try {
+      if (currentState.range) playbackEngine.pause()
       await exportEngine.export(settings)
     } catch (error: unknown) {
       if (cancelRequestedRef.current) {
@@ -309,6 +317,7 @@ export function useExportState() {
     resetTransientState,
     setIncludeAudio,
     setQuality,
+    setRange,
     setOutputPath,
     startExport,
     state,

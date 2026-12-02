@@ -43,6 +43,7 @@ export type ExportProgressListener = (progress: ExportProgress) => void
 export type ExportErrorListener = (message: string) => void
 
 interface ExportTimeline {
+  startSeconds: number
   leadInSeconds: number
   songDurationSeconds: number
   tailSeconds: number
@@ -94,7 +95,7 @@ export class ExportEngine {
     assertWebCodecsAvailable()
 
     const jobSettings = validateSettings(settings, state.visualizerSettings)
-    const exportTimeline = createExportTimeline(state.projectData.totalTicks, state.precomputedTempoMap)
+    const exportTimeline = createExportTimeline(state.projectData.totalTicks, state.precomputedTempoMap, settings.range)
     const totalFrames = getTotalFrames(jobSettings.fps, exportTimeline.totalDurationSeconds)
     const store = getAppState()
     const previousPlayback = {
@@ -294,11 +295,11 @@ export class ExportEngine {
           0,
           exportTimeline.songDurationSeconds,
         )
-        const tick = Math.min(projectData.totalTicks, secondsToTick(songTimeSeconds, tempoMap))
+        const tick = Math.min(projectData.totalTicks, secondsToTick(exportTimeline.startSeconds + songTimeSeconds, tempoMap))
         const timestampMicros = Math.round(frameTimeSeconds * 1_000_000)
 
         activeRenderer.renderFrame(tick, {
-          animationTimeSeconds: frameTimeSeconds,
+          animationTimeSeconds: exportTimeline.startSeconds + frameTimeSeconds,
         })
         const videoFrame = new VideoFrame(composeTrialFrame(), {
           duration: frameDurationMicros,
@@ -378,7 +379,7 @@ export class ExportEngine {
     try {
       const audioBuffer = await renderOfflineMidiAudioBuffer(
         state,
-        totalDurationSeconds,
+        totalDurationSeconds + exportTimeline.startSeconds,
         exportTimeline.leadInSeconds,
         true,
       )
@@ -387,7 +388,20 @@ export class ExportEngine {
       }
 
       this.assertNotCancelled()
-      await writeAudioBufferToWav(audioBuffer, outputPath)
+      // Render from the beginning before slicing so pedal and ringing notes retain
+      // their natural attack and decay when the passage begins mid-note.
+      const startSample = Math.round(exportTimeline.startSeconds * audioBuffer.sampleRate)
+      const passage = startSample === 0 ? audioBuffer : new AudioBuffer({
+        numberOfChannels: audioBuffer.numberOfChannels,
+        sampleRate: audioBuffer.sampleRate,
+        length: Math.max(1, Math.min(audioBuffer.length - startSample, Math.round(totalDurationSeconds * audioBuffer.sampleRate))),
+      })
+      if (startSample > 0) {
+        for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+          passage.copyToChannel(audioBuffer.getChannelData(channel).subarray(startSample, startSample + passage.length), channel)
+        }
+      }
+      await writeAudioBufferToWav(passage, outputPath)
       onAudioProgress(totalSteps, totalSteps, 0)
       return outputPath
     } catch (error: unknown) {
@@ -590,13 +604,21 @@ async function delay(milliseconds: number): Promise<void> {
   })
 }
 
-function createExportTimeline(
+export function createExportTimeline(
   totalTicks: number,
   tempoMap: NonNullable<AppState['precomputedTempoMap']>,
+  range?: ExportSettings['range'],
 ): ExportTimeline {
-  const songDurationSeconds = tickToSeconds(totalTicks, tempoMap)
+  const fullDuration = tickToSeconds(totalTicks, tempoMap)
+  const startSeconds = range?.startSeconds ?? 0
+  const endSeconds = range?.endSeconds ?? fullDuration
+  if (!Number.isFinite(startSeconds) || !Number.isFinite(endSeconds) || startSeconds < 0 || endSeconds <= startSeconds || endSeconds > fullDuration + 0.001) {
+    throw new ExportError('Choose a passage with an end after its start, within the piece.', 'INVALID_SETTINGS')
+  }
+  const songDurationSeconds = Math.min(endSeconds, fullDuration) - startSeconds
 
   return {
+    startSeconds,
     leadInSeconds: EXPORT_LEAD_IN_SECONDS,
     songDurationSeconds,
     tailSeconds: EXPORT_TAIL_SECONDS,

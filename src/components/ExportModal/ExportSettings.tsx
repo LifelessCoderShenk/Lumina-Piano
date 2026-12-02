@@ -1,7 +1,9 @@
 import styles from './ExportSettings.module.css'
 import type { ExportQuality } from '../../export/types'
+import type { ReactNode } from 'react'
 
 interface ExportSettingsProps {
+  children?: ReactNode
   formatLabel?: string
   quality?: ExportQuality
   onQualityChange?(value: ExportQuality): void
@@ -15,6 +17,7 @@ interface ExportSettingsProps {
 }
 
 export function ExportSettings({
+  children,
   formatLabel,
   quality,
   onQualityChange,
@@ -50,6 +53,7 @@ export function ExportSettings({
         </div>
       </section>
 
+      {children}
       {onQualityChange && <label className={styles.switchRow}>
         <span className={styles.switchLabel}>Quality</span>
         <select className={styles.pathInput} value={quality} onChange={(event) => onQualityChange(event.target.value as ExportQuality)}>
