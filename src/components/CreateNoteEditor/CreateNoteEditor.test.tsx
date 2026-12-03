@@ -24,6 +24,35 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('selects all notes and clears selection without changing the music', () => {
+    render(<CreateNoteEditor />)
+    const editor = screen.getByRole('region', { name: 'Performance note editor' })
+    fireEvent.keyDown(editor, { key: 'a', ctrlKey: true })
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(['note-1', 'note-2']))
+    fireEvent.keyDown(editor, { key: 'Escape' })
+    expect(useAppStore.getState().selectedNoteIds.size).toBe(0)
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Edit grid' }), { key: 'a', ctrlKey: true })
+    expect(useAppStore.getState().selectedNoteIds.size).toBe(0)
+    expect(commandHistory.canUndo()).toBe(false)
+  })
+
+  it('focuses the selected phrase horizontally and vertically, including repeated fits', () => {
+    useAppStore.getState().selectNotes(['note-2'])
+    render(<CreateNoteEditor />)
+    const timeline = screen.getByLabelText('Note timeline')
+    Object.defineProperty(timeline, 'clientWidth', { configurable: true, value: 200 })
+    Object.defineProperty(timeline, 'clientHeight', { configurable: true, value: 180 })
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom to selected phrase' }))
+    expect(timeline.scrollLeft).toBe(200)
+    expect(timeline.scrollTop).toBe(310.5)
+    timeline.scrollLeft = 0
+    timeline.scrollTop = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom to selected phrase' }))
+    expect(timeline.scrollLeft).toBe(200)
+    expect(timeline.scrollTop).toBe(310.5)
+    expect(useAppStore.getState().projectData!.tracks[0].notes).toEqual(project.tracks[0].notes)
+  })
+
   it('loops the selected phrase on grid boundaries and toggles it off', () => {
     useAppStore.getState().selectNotes(['note-1', 'note-2'])
     render(<CreateNoteEditor />)

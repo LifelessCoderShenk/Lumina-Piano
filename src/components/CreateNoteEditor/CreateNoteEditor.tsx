@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CopyPlus, Maximize2, Redo2, Repeat2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
+import { CopyPlus, Focus, Maximize2, Redo2, Repeat2, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
 
 import { DeleteNotesCommand, DuplicateNotesCommand, MoveNotesCommand, QuantizeNotesCommand, ResizeNotesCommand, SetNoteVelocityCommand, commandHistory } from '../../commands'
 import { playbackEngine } from '../../playback/PlaybackEngine'
@@ -93,6 +93,16 @@ export function CreateNoteEditor() {
 
     const key = event.key.toLowerCase()
     const modifier = event.ctrlKey || event.metaKey
+    if (modifier && key === 'a') {
+      event.preventDefault()
+      useAppStore.getState().selectNotes(notes.map((note) => note.id))
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      useAppStore.getState().clearSelection()
+      return
+    }
     if (modifier && key === 'd') {
       event.preventDefault()
       if (selected.size > 0) execute(new DuplicateNotesCommand([...selected], grid))
@@ -142,6 +152,21 @@ export function CreateNoteEditor() {
     const availableWidth = Math.max(1, roll.clientWidth - 80)
     setPixelsPerQuarter(clamp(availableWidth * project.ticksPerQuarter / project.totalTicks, MIN_PIXELS_PER_QUARTER, MAX_PIXELS_PER_QUARTER))
   }
+  const fitSelection = () => {
+    const roll = rollRef.current
+    if (roll == null || roll.clientWidth <= 0 || selectedNotes.length === 0) return
+    const start = Math.min(...selectedNotes.map((note) => note.startTick))
+    const end = Math.max(...selectedNotes.map((note) => note.endTick))
+    const centerTick = (start + end) / 2
+    const nextZoom = clamp(Math.max(1, roll.clientWidth - 80) * ticksPerQuarter / Math.max(1, end - start), MIN_PIXELS_PER_QUARTER, MAX_PIXELS_PER_QUARTER)
+    zoomAnchorTick.current = nextZoom === pixelsPerQuarter ? null : centerTick
+    // Scroll immediately as well, since a repeated fit may not change the zoom.
+    roll.scrollLeft = Math.max(0, centerTick * (nextZoom / ticksPerQuarter) - roll.clientWidth / 2)
+    const highest = Math.max(...selectedNotes.map((note) => note.pitch))
+    const lowest = Math.min(...selectedNotes.map((note) => note.pitch))
+    roll.scrollTop = Math.max(0, (108 - (highest + lowest) / 2 + 0.5) * ROW_HEIGHT - roll.clientHeight / 2)
+    setPixelsPerQuarter(nextZoom)
+  }
   const seekFromTimeline = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -154,7 +179,7 @@ export function CreateNoteEditor() {
     <section
       className={styles.editor}
       aria-label="Performance note editor"
-      aria-keyshortcuts="ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown ArrowLeft ArrowRight Delete Backspace Control+D Meta+D Control+Z Meta+Z Control+Y Meta+Y"
+      aria-keyshortcuts="ArrowUp ArrowDown Shift+ArrowUp Shift+ArrowDown ArrowLeft ArrowRight Delete Backspace Control+A Meta+A Escape Control+D Meta+D Control+Z Meta+Z Control+Y Meta+Y"
       tabIndex={0}
       onKeyDown={handleEditorKeyDown}
     >
@@ -173,6 +198,7 @@ export function CreateNoteEditor() {
         <div className={styles.zoomTools} role="group" aria-label="Timeline zoom">
           <button type="button" aria-label="Zoom out timeline" title="Zoom out" onClick={() => changeZoom(0.8)}><AppIcon icon={ZoomOut} size={16} /></button>
           <button type="button" aria-label="Fit timeline" title="Fit whole take" onClick={fitTimeline}><AppIcon icon={Maximize2} size={15} /></button>
+          <button type="button" aria-label="Zoom to selected phrase" title="Zoom to selection" disabled={selectedNotes.length === 0} onClick={fitSelection}><AppIcon icon={Focus} size={15} /></button>
           <button type="button" aria-label="Zoom in timeline" title="Zoom in" onClick={() => changeZoom(1.25)}><AppIcon icon={ZoomIn} size={16} /></button>
         </div>
         <label className={styles.velocityControl}>
