@@ -284,3 +284,6 @@
 .takeFilters input { flex:1; min-width:0; border:1px solid #ffffff25; border-radius:5px; padding:7px 9px; background:#11151a; color:#eef4fb; }
 .takeFilters button { display:flex; align-items:center; justify-content:center; min-height:30px; border:1px solid #ffffff25; border-radius:5px; background:#161c23; color:#eef4fb; cursor:pointer; }
 .takeFilters button[aria-pressed="true"] { color:#b8dcff; border-color:#78b6ff; }
+.selectionTools { position:relative; }
+.selectionTools summary { cursor:pointer; padding:7px 9px; border:1px solid #ffffff25; border-radius:5px; }
+.selectionActions { position:absolute; top:100%; left:0; z-index:8; display:flex; flex-direction:column; gap:5px; min-width:175px; padding:8px; border:1px solid #ffffff25; border-radius:5px; background:#11151a; box-shadow:0 8px 24px #0008; }

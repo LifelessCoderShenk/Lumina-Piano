@@ -70,6 +70,14 @@ export function TranscriptionEditor({ notes, settings, selectedIds, onSelect, on
       : { ...note, pitch: note.pitch + deltaPitch, startMs: note.startMs + time, endMs: note.endMs + time, keyEndMs: undefined } : note)
   }
   const remove = () => { onEdit(notes.filter((note) => !selectedIds.includes(note.id))); onSelect([]) }
+  const transposeSelection = (delta: number) => {
+    if (!selected.length || selected.some((note) => note.pitch + delta < 21 || note.pitch + delta > 108)) return
+    onEdit(notes.map((note) => selectedIds.includes(note.id) ? { ...note, pitch: note.pitch + delta } : note))
+  }
+  const changeDynamics = (delta: number) => {
+    const changed = notes.map((note) => selectedIds.includes(note.id) ? { ...note, velocity: Math.max(1, Math.min(127, note.velocity + delta)) } : note)
+    if (changed.some((note, index) => note.velocity !== notes[index].velocity)) onEdit(changed)
+  }
   const editNote = (field: 'pitch' | 'startMs' | 'duration', value: number) => {
     const note = selected[0]
     if (!note || !Number.isFinite(value)) return
@@ -91,6 +99,27 @@ export function TranscriptionEditor({ notes, settings, selectedIds, onSelect, on
       <button type="button" onClick={onRedo} disabled={!canRedo}>Redo</button>
       <button type="button" onClick={() => onSelect(notes.map((note) => note.id))}>Select all</button>
       <button type="button" onClick={remove} disabled={!selected.length}>Delete selected</button>
+      {selected.length > 0 && <details className={styles.selectionTools} onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false
+      }} onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          event.currentTarget.open = false
+          event.currentTarget.querySelector('summary')?.focus()
+        }
+      }}>
+        <summary>Selection</summary>
+        <div className={styles.selectionActions}>
+          <button type="button" disabled={selected.some((note) => note.pitch < 33)} onClick={() => transposeSelection(-12)}>Octave down</button>
+          <button type="button" disabled={selected.some((note) => note.pitch > 96)} onClick={() => transposeSelection(12)}>Octave up</button>
+          <button type="button" disabled={selected.every((note) => note.velocity <= 1)} onClick={() => changeDynamics(-10)}>Softer</button>
+          <button type="button" disabled={selected.every((note) => note.velocity >= 127)} onClick={() => changeDynamics(10)}>Louder</button>
+          {onRangeChange && <button type="button" onClick={() => onRangeChange({
+            startMs: Math.max(0, Math.min(...selected.map((note) => note.startMs))),
+            endMs: Math.min(duration, Math.max(...selected.map((note) => note.endMs))),
+          })}>Replace selected passage</button>}
+        </div>
+      </details>}
       <button type="button" disabled={!selected.length || settings.quantization === 'none'} onClick={() => {
         const changed = new Map(requantizeNotes(selected, settings).map((note) => [note.id, note]))
         onEdit(notes.map((note) => changed.get(note.id) ?? note))

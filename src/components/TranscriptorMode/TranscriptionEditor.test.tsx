@@ -21,6 +21,38 @@ function change(name: string, next: string) {
 }
 
 describe('TranscriptionEditor musical timing', () => {
+  it('uses selected notes as the replacement passage without editing them', () => {
+    const { onEdit, onRangeChange } = setup()
+    fireEvent.click(screen.getByText('Selection'))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace selected passage' }))
+    expect(onRangeChange).toHaveBeenCalledWith({ startMs: 2250, endMs: 2750 })
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it('transposes a selection while preserving sustain and expressive timing', () => {
+    const original = { ...note, keyEndMs: 2500 }
+    const { onEdit } = setup({}, original)
+    fireEvent.click(screen.getByText('Selection'))
+    fireEvent.click(screen.getByRole('button', { name: 'Octave down' }))
+    expect(onEdit).toHaveBeenCalledWith([{ ...original, pitch: 58 }])
+  })
+
+  it('changes dynamics relatively across selected notes and leaves other notes unchanged', () => {
+    const notes = [note, { ...note, id: 'soft', velocity: 42 }, { ...note, id: 'other', velocity: 70 }]
+    const onEdit = vi.fn()
+    render(<TranscriptionEditor notes={notes} selectedIds={['note', 'soft']} settings={TRANSCRIPTION_SETTINGS} onEdit={onEdit} onSelect={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()} canUndo={false} canRedo={false} />)
+    fireEvent.click(screen.getByText('Selection'))
+    fireEvent.click(screen.getByRole('button', { name: 'Softer' }))
+    expect(onEdit.mock.calls[0][0].map((entry: CapturedNote) => entry.velocity)).toEqual([90, 32, 70])
+    fireEvent.click(screen.getByRole('button', { name: 'Louder' }))
+    expect(onEdit.mock.calls[1][0].map((entry: CapturedNote) => entry.velocity)).toEqual([110, 52, 70])
+  })
+
+  it('disables octave shifts that would move notes beyond the piano', () => {
+    setup({}, { ...note, pitch: 100 })
+    fireEvent.click(screen.getByText('Selection'))
+    expect((screen.getByRole('button', { name: 'Octave up' }) as HTMLButtonElement).disabled).toBe(true)
+  })
   it('uses named pitches, bar/beat positions, and beat lengths', () => {
     const { onEdit } = setup()
     expect((screen.getByRole('combobox', { name: 'Selected note pitch' }) as HTMLSelectElement).selectedOptions[0].text).toBe('Bb4')
