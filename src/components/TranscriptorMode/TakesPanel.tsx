@@ -1,4 +1,5 @@
 import { Star, Trash2, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 
 import type { TranscriptionSession } from '../../transcription/types'
 import { AppIcon } from '../AppIcon/AppIcon'
@@ -15,11 +16,20 @@ interface Props {
 }
 
 export function TakesPanel({ takes, activeId, disabled, onSelect, onUpdate, onDelete, undoDelete }: Props) {
+  const [query, setQuery] = useState('')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const visibleTakes = [...takes].reverse().filter((take) =>
+    (!favoritesOnly || take.favorite) && (take.name ?? 'Untitled take').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   if (!takes.length && !undoDelete) return null
 
   return <div className={styles.takesPanel} aria-label="Recorded takes">
+    <div className={styles.takeFilters}>
+      <input type="search" aria-label="Search takes" placeholder="Search takes" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <button type="button" aria-label="Show favorite takes" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}><AppIcon icon={Star} size={16} /></button>
+      {(query || favoritesOnly) && <button type="button" onClick={() => { setQuery(''); setFavoritesOnly(false) }}>Clear</button>}
+    </div>
     <div className={styles.takeList} role="list">
-      {[...takes].reverse().map((take) => {
+      {visibleTakes.map((take) => {
         const active = take.id === activeId
         const name = take.name ?? 'Untitled take'
         const duration = formatDuration(take.durationMs)
@@ -43,6 +53,7 @@ export function TakesPanel({ takes, activeId, disabled, onSelect, onUpdate, onDe
         </div>
       })}
     </div>
+    {takes.length > 0 && visibleTakes.length === 0 && <p role="status">No matching takes.</p>}
     {undoDelete && <button type="button" className={styles.undoTakeButton} disabled={disabled} onClick={undoDelete}><AppIcon icon={Undo2} size={16} /> Undo delete</button>}
   </div>
 }

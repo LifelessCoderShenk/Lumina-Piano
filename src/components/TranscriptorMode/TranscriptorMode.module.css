@@ -280,3 +280,7 @@
 @media (max-width: 1100px) {
   .sourceAdjustments { grid-column: 1 / -1; }
 }
+.takeFilters { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+.takeFilters input { flex:1; min-width:0; border:1px solid #ffffff25; border-radius:5px; padding:7px 9px; background:#11151a; color:#eef4fb; }
+.takeFilters button { display:flex; align-items:center; justify-content:center; min-height:30px; border:1px solid #ffffff25; border-radius:5px; background:#161c23; color:#eef4fb; cursor:pointer; }
+.takeFilters button[aria-pressed="true"] { color:#b8dcff; border-color:#78b6ff; }

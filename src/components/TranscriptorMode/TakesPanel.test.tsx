@@ -7,6 +7,18 @@ import { TakesPanel } from './TakesPanel'
 
 afterEach(cleanup)
 
+it('filters takes by name and favorite without changing the active take', () => {
+  const onSelect = vi.fn()
+  render(<TakesPanel takes={takes} activeId="one" disabled={false} onSelect={onSelect} onUpdate={vi.fn()} onDelete={vi.fn()} undoDelete={null} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Show favorite takes' }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(1)
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search takes' }), { target: { value: 'FIRST' } })
+  expect(screen.getByRole('status').textContent).toBe('No matching takes.')
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(onSelect).not.toHaveBeenCalled()
+})
+
 const settings = normalizeTranscriptionSettings({ bpm: 120, meter: '4/4', midiDeviceId: null, chordNamesEnabled: true, keyLabelsEnabled: false })
 const takes: TranscriptionSession[] = [
   { version: 1, id: 'one', name: 'First pass', favorite: false, operation: { kind: 'fresh', startMs: 0 }, savedAt: new Date(2026, 8, 18, 14, 30).getTime(), settings, originalNotes: [], editedNotes: [], events: [], durationMs: 8_400, estimatedBpm: null },

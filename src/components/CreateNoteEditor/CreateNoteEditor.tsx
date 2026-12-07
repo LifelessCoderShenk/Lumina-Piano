@@ -31,6 +31,7 @@ export function CreateNoteEditor() {
   const rollRef = useRef<HTMLDivElement>(null)
   const zoomAnchorTick = useRef<number | null>(null)
   const pendingVelocity = useRef<number | null>(null)
+  const selectionAnchor = useRef<string | null>(null)
   const notes = useMemo(() => project?.tracks.flatMap((track) => track.notes.map((note) => ({ ...note, trackId: track.id }))) ?? [], [project])
   const selectedNotes = notes.filter((note) => selected.has(note.id))
   const selectionKey = [...selected].sort().join('|')
@@ -67,6 +68,21 @@ export function CreateNoteEditor() {
   if (project == null) return null
   const width = Math.max(80, Math.round((project.totalTicks * scale + 80) * 100) / 100)
   const execute = (command: Parameters<typeof commandHistory.execute>[0]) => commandHistory.execute(command)
+  const selectNote = (id: string, extend: boolean, additive: boolean) => {
+    const anchor = notes.find((note) => note.id === selectionAnchor.current)
+    const target = notes.find((note) => note.id === id)
+    if (extend && anchor && target) {
+      const start = Math.min(anchor.startTick, target.startTick)
+      const end = Math.max(anchor.startTick, target.startTick)
+      const ids = notes.filter((note) => note.startTick >= start && note.startTick <= end).map((note) => note.id)
+      if (additive) useAppStore.getState().addToSelection(ids)
+      else useAppStore.getState().selectNotes(ids)
+    } else {
+      if (additive) useAppStore.getState().addToSelection([id])
+      else useAppStore.getState().selectNotes([id])
+      selectionAnchor.current = id
+    }
+  }
   const selectionStart = selectedNotes.length ? Math.floor(Math.min(...selectedNotes.map((note) => note.startTick)) / grid) * grid : 0
   const selectionEnd = selectedNotes.length ? Math.min(project.totalTicks, Math.ceil(Math.max(...selectedNotes.map((note) => note.endTick)) / grid) * grid) : 0
   const selectionLoopActive = loopEnabled && loopStart === Math.round(selectionStart) && loopEnd === Math.round(selectionEnd)
@@ -246,6 +262,7 @@ export function CreateNoteEditor() {
               key={note.id}
               type="button"
               aria-label={`${noteName(note.pitch)} at tick ${note.startTick}`}
+              title="Shift-click to select a phrase; Ctrl/Cmd-click to add a note"
               aria-pressed={isSelected}
               className={`${styles.note} ${isSelected ? styles.selected : ''}`}
               style={{
@@ -257,12 +274,14 @@ export function CreateNoteEditor() {
                 '--velocity-glow': `${Math.round(2 + velocityStrength * 7)}px`,
                 '--velocity-glow-alpha': (0.14 + velocityStrength * 0.5).toFixed(3),
               } as React.CSSProperties}
-              onClick={(event) => { event.stopPropagation(); if (event.ctrlKey) useAppStore.getState().addToSelection([note.id]); else useAppStore.getState().selectNotes([note.id]) }}
+              onClick={(event) => { event.stopPropagation(); selectNote(note.id, event.shiftKey, event.ctrlKey || event.metaKey) }}
               onPointerDown={(event) => {
                 event.preventDefault(); event.stopPropagation()
-                const ids = selected.has(note.id) ? [...selected] : event.ctrlKey ? [...selected, note.id] : [note.id]
+                if (event.shiftKey) { selectNote(note.id, true, event.ctrlKey || event.metaKey); return }
+                const ids = selected.has(note.id) ? [...selected] : event.ctrlKey || event.metaKey ? [...selected, note.id] : [note.id]
+                selectionAnchor.current = note.id
                 if (!selected.has(note.id)) {
-                  if (event.ctrlKey) useAppStore.getState().addToSelection([note.id])
+                  if (event.ctrlKey || event.metaKey) useAppStore.getState().addToSelection([note.id])
                   else useAppStore.getState().selectNotes(ids)
                 }
                 const rect = event.currentTarget.getBoundingClientRect()

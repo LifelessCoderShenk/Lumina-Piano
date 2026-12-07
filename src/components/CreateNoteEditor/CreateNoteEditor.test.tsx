@@ -24,6 +24,15 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('selects a phrase with shift-click, including simultaneous notes on other tracks', () => {
+    useAppStore.getState().loadProject({ ...project, tracks: [...project.tracks, { id: 'left', name: 'Left hand', channel: 1, notes: [{ id: 'bass', pitch: 48, velocity: 60, startTick: 240, endTick: 360, visualEndTick: 360 }] }] }, buildTempoMap(project.tempoMap, 480))
+    render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
+    fireEvent.click(screen.getByRole('button', { name: 'E4 at tick 480' }), { shiftKey: true })
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(['note-1', 'note-2', 'bass']))
+    expect(commandHistory.canUndo()).toBe(false)
+  })
+
   it('selects all notes and clears selection without changing the music', () => {
     render(<CreateNoteEditor />)
     const editor = screen.getByRole('region', { name: 'Performance note editor' })

@@ -22,7 +22,7 @@ describe('ExportModal', () => {
     expect(quality.value).toBe('maximum')
   })
 
-  it('keeps resolution and framerate out of the export sheet', () => {
+  it('keeps advanced format controls collapsed until requested', () => {
     useAppStore.getState().setVisualizerSettings({
       framerate: 30,
       resolution: '4K',
@@ -37,5 +37,15 @@ describe('ExportModal', () => {
     expect(screen.queryByRole('button', { name: '4K' })).toBeNull()
     expect(screen.queryByRole('button', { name: '30 fps' })).toBeNull()
     expect(screen.queryByRole('button', { name: '60 fps' })).toBeNull()
+  })
+
+  it('updates the actual export settings and summary from the format controls', () => {
+    render(<ExportModal isOpen onClose={() => undefined} />)
+    fireEvent.click(screen.getByText('Video format'))
+    fireEvent.change(screen.getByLabelText('Resolution'), { target: { value: '4K' } })
+    fireEvent.change(screen.getByLabelText('Layout'), { target: { value: '9:16' } })
+    fireEvent.change(screen.getByLabelText('Frame rate'), { target: { value: '60' } })
+    expect(useAppStore.getState().visualizerSettings).toEqual({ resolution: '4K', aspectRatio: '9:16', framerate: 60 })
+    expect(screen.getByText('2160 × 3840 · 60 fps · MP4')).toBeTruthy()
   })
 })

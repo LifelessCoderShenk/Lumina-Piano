@@ -30,6 +30,37 @@ describe('VisualStyleControl', () => {
     expect(screen.getByRole('combobox', { name: 'Visual style' })).toBeTruthy()
   })
 
+  it('keeps a saved copy of a starter look selectable and deletable', () => {
+    render(<VisualStyleControl />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Visual style' }), { target: { value: 'builtin-concert-gem' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save style' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Style name' }), { target: { value: 'My gem' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const saved = JSON.parse(localStorage.getItem('lumina.visual-style-presets.v1')!)[0]
+    expect((screen.getByRole('combobox', { name: 'Visual style' }) as HTMLSelectElement).value).toBe(saved.id)
+    expect((screen.getByRole('button', { name: 'Delete selected style' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('renames a saved look without capturing unsaved tweaks and restores a deleted look', () => {
+    useAppStore.setState({ noteGlow: 72 })
+    render(<VisualStyleControl />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save style' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Style name' }), { target: { value: 'Original' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    act(() => useAppStore.setState({ noteGlow: 90 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rename style' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Style name' }), { target: { value: 'Concert' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const saved = JSON.parse(localStorage.getItem('lumina.visual-style-presets.v1')!)[0]
+    expect(saved.name).toBe('Concert')
+    expect(saved.style.appearance.noteGlow).toBe(72)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Visual style' }), { target: { value: saved.id } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected style' }))
+    expect(JSON.parse(localStorage.getItem('lumina.visual-style-presets.v1')!)).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo delete' }))
+    expect(JSON.parse(localStorage.getItem('lumina.visual-style-presets.v1')!)).toEqual([saved])
+  })
+
   it('updates a saved style without creating a duplicate', () => {
     render(<VisualStyleControl />)
     fireEvent.click(screen.getByRole('button', { name: 'Save style' }))

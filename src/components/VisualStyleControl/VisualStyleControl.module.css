@@ -10,3 +10,4 @@
 .nameRow { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; margin-top: 7px; }
 .nameRow button { padding: 0 8px; }
 .error { margin: 6px 0 0; color: #ff8c8c; font-size: 11px; }
+.actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }

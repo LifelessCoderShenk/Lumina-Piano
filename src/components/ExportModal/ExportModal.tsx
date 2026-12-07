@@ -11,6 +11,7 @@ import styles from './ExportModal.module.css'
 import { useAppStore } from '../../store/store'
 import { resolveExportDimensions } from '../../export/exportDimensions'
 import { ExportRangeControl } from './ExportRangeControl'
+import { ExportFormatControl } from './ExportFormatControl'
 import { tickToSeconds } from '../../tempo/tempoMap'
 
 export interface ExportModalProps {
@@ -138,7 +139,7 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
         }}
         outputPath={state.outputPath}
         startDisabled={startDisabled}
-      ><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
+      ><ExportFormatControl /><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
     )
   }, [
     setRange,

@@ -59,6 +59,12 @@
 }
 
 .trackName {
+  min-width:0;
+  padding:0;
+  background:transparent;
+  border:0;
+  text-align:left;
+  cursor:pointer;
   flex: 1;
   font-size: 12px;
   color: #ffffff;
@@ -66,6 +72,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.trackName:focus-visible { outline:1px solid #78b6ff; outline-offset:2px; }
+.trackName:disabled { cursor:default; opacity:.5; }
 
 .controls {
   display: flex;
