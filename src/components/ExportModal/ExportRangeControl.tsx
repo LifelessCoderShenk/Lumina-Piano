@@ -15,6 +15,7 @@ export function ExportRangeControl({ range, onChange }: {
   const playing = useAppStore((state) => state.isPlaying)
   const loopStart = useAppStore((state) => state.loopStartTick)
   const loopEnd = useAppStore((state) => state.loopEndTick)
+  const selectedIds = useAppStore((state) => state.selectedNoteIds)
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const previewToken = useRef(0)
@@ -67,6 +68,7 @@ export function ExportRangeControl({ range, onChange }: {
     } catch { setError('Could not preview audio. Try again.'); stop() }
   }
   if (!project || !tempo || duration <= 0) return null
+  const selectedNotes = project.tracks.flatMap((track) => track.notes.filter((note) => selectedIds.has(note.id)))
   return <section className={styles.section} aria-label="Export passage">
     <label className={styles.switchRow}>
       <span className={styles.switchLabel}>Export</span>
@@ -74,6 +76,10 @@ export function ExportRangeControl({ range, onChange }: {
         <option value="whole">Whole piece</option><option value="passage">Selected passage</option>
       </select>
     </label>
+    {selectedNotes.length > 0 && <button className={styles.browseButton} type="button" onClick={() => update({
+      startSeconds: tickToSeconds(Math.max(0, Math.min(...selectedNotes.map((note) => note.startTick))), tempo),
+      endSeconds: tickToSeconds(Math.min(project.totalTicks, Math.max(...selectedNotes.map((note) => note.endTick))), tempo),
+    })}>Use selected notes</button>}
     {range && <>
       {tempo && loopEnd > loopStart && loopStart >= 0 && loopEnd <= project.totalTicks &&
         <button className={styles.browseButton} type="button" onClick={() => update({

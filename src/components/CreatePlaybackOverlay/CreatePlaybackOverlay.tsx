@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react'
-import { Download, FastForward, ListMusic, Music, Pause, Play, Rewind } from 'lucide-react'
+import { Download, FastForward, ListMusic, Music, Pause, Play, Repeat2, Rewind, SkipBack } from 'lucide-react'
 
 import { AppIcon } from '../AppIcon/AppIcon'
 import { audioScheduler } from '../../audio/AudioScheduler'
@@ -27,6 +27,10 @@ export function CreatePlaybackOverlay({ hasEditor = false, editorVisible = false
   const precomputedTempoMap = useAppStore((state) => state.precomputedTempoMap)
   const totalTicks = useAppStore((state) => state.projectData?.totalTicks ?? 0)
   const setErrorMessage = useAppStore((state) => state.setErrorMessage)
+  const loopEnabled = useAppStore((state) => state.loopEnabled)
+  const loopStart = useAppStore((state) => state.loopStartTick)
+  const loopEnd = useAppStore((state) => state.loopEndTick)
+  const setLoop = useAppStore((state) => state.setLoop)
   const hasPlaybackTarget = precomputedTempoMap != null && totalTicks > 0
   const hasExportTarget = hasPlaybackTarget && onOpenExport != null
   const boundedTick = Math.min(Math.max(currentTick, 0), totalTicks)
@@ -123,6 +127,10 @@ export function CreatePlaybackOverlay({ hasEditor = false, editorVisible = false
     >
       <div className={styles.bar}>
         <div className={styles.controls}>
+          <button type="button" className={`${styles.iconButton} ${styles.transportButton}`} aria-label={loopEnabled ? 'Restart loop' : 'Restart piece'} title={loopEnabled ? 'Restart loop' : 'Restart piece'} disabled={!hasPlaybackTarget} onClick={() => {
+            cancelPreparing()
+            playbackEngine.seek(loopEnabled ? loopStart : 0)
+          }}><AppIcon className={styles.icon} icon={SkipBack} size={20} /></button>
           <button
             aria-label="Skip back 10 seconds"
             className={`${styles.iconButton} ${styles.transportButton}`}
@@ -162,6 +170,11 @@ export function CreatePlaybackOverlay({ hasEditor = false, editorVisible = false
           >
             <AppIcon className={styles.icon} icon={FastForward} size={24} />
           </button>
+          {loopEnd > loopStart && <button type="button" className={`${styles.iconButton} ${styles.transportButton}`} aria-label="Loop playback" title="Loop playback" aria-pressed={!!loopEnabled} disabled={!hasPlaybackTarget} onClick={() => {
+            cancelPreparing()
+            setLoop(!loopEnabled)
+            if (!loopEnabled && (currentTick < loopStart || currentTick >= loopEnd)) playbackEngine.seek(loopStart)
+          }}><AppIcon className={styles.icon} icon={Repeat2} size={20} /></button>}
         </div>
 
         <span className={styles.timeDisplay} aria-label="Playback time">{formatTime(currentSeconds)} / {formatTime(totalSeconds)}</span>

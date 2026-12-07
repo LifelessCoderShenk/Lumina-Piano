@@ -17,6 +17,20 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); resetStore() })
 
+it('sets export boundaries from the selected notes without changing the loop', () => {
+  const project = useAppStore.getState().projectData!
+  useAppStore.setState({ projectData: { ...project, tracks: [{ id: 'piano', name: 'Piano', channel: 0, notes: [
+    { id: 'a', pitch: 60, velocity: 80, startTick: 960, endTick: 1440, visualEndTick: 1440 },
+    { id: 'b', pitch: 64, velocity: 80, startTick: 1920, endTick: 2400, visualEndTick: 2400 },
+    { id: 'c', pitch: 67, velocity: 80, startTick: 0, endTick: 480, visualEndTick: 480 },
+  ] }] }, selectedNoteIds: new Set(['a', 'b']), loopStartTick: 0, loopEndTick: 480 })
+  const onChange = vi.fn()
+  render(<ExportRangeControl range={undefined} onChange={onChange} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Use selected notes' }))
+  expect(onChange).toHaveBeenCalledWith({ startSeconds: 1, endSeconds: 2.5 })
+  expect(useAppStore.getState().loopEndTick).toBe(480)
+})
+
 it('sets passage boundaries from the playhead in seconds', () => {
   const onChange=vi.fn()
   render(<ExportRangeControl range={{ startSeconds: 0, endSeconds: 4 }} onChange={onChange} />)

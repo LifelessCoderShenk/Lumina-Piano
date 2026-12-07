@@ -78,10 +78,11 @@
 }
 
 .transportButton {
-  width: 64px;
+  width: 44px;
   height: 34px;
   border-radius: 17px;
 }
+.transportButton[aria-pressed="true"] { background:rgba(42,46,51,.92); color:#fff; }
 
 .transportButton .icon {
   width: 36px;
@@ -233,7 +234,7 @@
   }
 
   .transportButton {
-    width: 60px;
+    width: 36px;
     height: 32px;
   }
 
@@ -249,7 +250,7 @@
   }
 
   .transportButton {
-    width: 54px;
+    width: 32px;
   }
 }
 

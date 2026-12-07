@@ -8,20 +8,23 @@ import { DeleteNotesCommand } from './DeleteNotesCommand'
 export function useCommandShortcuts() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
       if (getAppState().appMode === 'createRecord' && getAppState().recordModeView === 'transcription') {
         return
       }
       if (isEditableTarget(event.target)) {
         return
       }
+      const modifier = event.ctrlKey || event.metaKey
+      const key = event.key.toLowerCase()
 
-      if ((event.ctrlKey && event.key === 'y') || (event.ctrlKey && event.shiftKey && event.key === 'Z')) {
+      if (modifier && (key === 'y' || (event.shiftKey && key === 'z'))) {
         event.preventDefault()
         commandHistory.redo()
         return
       }
 
-      if (event.ctrlKey && event.key === 'z') {
+      if (modifier && key === 'z') {
         event.preventDefault()
         commandHistory.undo()
         return
@@ -30,17 +33,20 @@ export function useCommandShortcuts() {
       if (event.key === 'Delete' || event.key === 'Backspace') {
         const selectedNoteIds = [...getAppState().selectedNoteIds]
         if (selectedNoteIds.length > 0) {
+          event.preventDefault()
           commandHistory.execute(new DeleteNotesCommand(selectedNoteIds))
         }
         return
       }
 
-      if (event.ctrlKey && event.key === 'c') {
+      if (modifier && key === 'c') {
+        event.preventDefault()
         clipboard.copy([...getAppState().selectedNoteIds])
         return
       }
 
-      if (event.ctrlKey && event.key === 'v') {
+      if (modifier && key === 'v') {
+        event.preventDefault()
         const command = clipboard.paste(getAppState().currentTick)
         if (command != null) {
           commandHistory.execute(command)
@@ -48,7 +54,7 @@ export function useCommandShortcuts() {
         return
       }
 
-      if (event.ctrlKey && event.key === 'a') {
+      if (modifier && key === 'a') {
         event.preventDefault()
         const projectData = getAppState().projectData
         if (projectData != null) {
@@ -70,5 +76,5 @@ function isEditableTarget(target: EventTarget | null): boolean {
     return false
   }
 
-  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
+  return target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable
 }

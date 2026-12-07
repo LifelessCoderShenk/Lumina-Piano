@@ -16,6 +16,10 @@ const mockOpenExport = vi.hoisted(() => vi.fn())
 const mockStoreState = vi.hoisted(() => ({
   currentTick: 500,
   isPlaying: false,
+  loopEnabled: false,
+  loopStartTick: 0,
+  loopEndTick: 0,
+  setLoop: vi.fn(),
   setErrorMessage: vi.fn(),
   precomputedTempoMap: {
     segments: [
@@ -79,6 +83,10 @@ describe('CreatePlaybackOverlay', () => {
     mockOpenExport.mockReset()
     mockStoreState.currentTick = 500
     mockStoreState.isPlaying = false
+    mockStoreState.loopEnabled = false
+    mockStoreState.loopStartTick = 0
+    mockStoreState.loopEndTick = 0
+    mockStoreState.setLoop.mockReset()
     mockStoreState.precomputedTempoMap = {
       segments: [
         {
@@ -98,6 +106,35 @@ describe('CreatePlaybackOverlay', () => {
 
   afterEach(() => {
     cleanup()
+  })
+
+  it('restarts the piece without starting paused playback', () => {
+    render(<CreatePlaybackOverlay />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restart piece' }))
+    expect(mockPlaybackSeek).toHaveBeenCalledWith(0)
+    expect(mockPlaybackPlay).not.toHaveBeenCalled()
+  })
+
+  it('restarts an active loop and allows disabling it without the editor', () => {
+    mockStoreState.loopEnabled = true
+    mockStoreState.loopStartTick = 100
+    mockStoreState.loopEndTick = 300
+    render(<CreatePlaybackOverlay />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restart loop' }))
+    expect(mockPlaybackSeek).toHaveBeenCalledWith(100)
+    const loop = screen.getByRole('button', { name: 'Loop playback' })
+    expect(loop.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(loop)
+    expect(mockStoreState.setLoop).toHaveBeenCalledWith(false)
+  })
+
+  it('moves to the saved passage when enabling its loop from outside it', () => {
+    mockStoreState.loopStartTick = 100
+    mockStoreState.loopEndTick = 300
+    render(<CreatePlaybackOverlay />)
+    fireEvent.click(screen.getByRole('button', { name: 'Loop playback' }))
+    expect(mockStoreState.setLoop).toHaveBeenCalledWith(true)
+    expect(mockPlaybackSeek).toHaveBeenCalledWith(100)
   })
 
   it('opens export when the export button is clicked', () => {
