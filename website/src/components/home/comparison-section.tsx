@@ -8,12 +8,12 @@ const comparisonTopics = [
   },
   {
     feature: "Keep your best takes",
-    lumina: "Save, name, and favorite takes. Continue an unfinished take without starting again.",
+    lumina: "Save, name, search, and favorite takes. Continue an unfinished take without starting again.",
     others: "Check whether takes can be named, favorited, and continued.",
   },
   {
     feature: "Fix notes without rerecording",
-    lumina: "Edit pitch, timing, length, and velocity. Quantize selected notes and undo changes.",
+    lumina: "Edit pitch, timing, length, and velocity. Gently quantize MIDI, transpose octaves, duplicate phrases, and undo changes.",
     others: "Check for pitch, timing, duration, and velocity editing after recording.",
   },
   {
@@ -33,12 +33,12 @@ const comparisonTopics = [
   },
   {
     feature: "A look you can reuse",
-    lumina: "Choose six note styles, animated shimmer, particles, glow, and backgrounds. Save your own visual presets.",
+    lumina: "Choose note styles, animated shimmer, particles, glow, and backgrounds. Save and update your looks, with undo for style changes.",
     others: "Compare the available note styles, effects, and reusable preset controls.",
   },
   {
     feature: "One performance, several outputs",
-    lumina: "Export video, MIDI, MP3, and PDF through the app’s creation workflows. Main visualizer exports support up to 4K at 60 fps.",
+    lumina: "Export video, MIDI, MP3, and PDF. Main visualizer video exports support selected passages and up to 4K at 60 fps.",
     others: "Supported formats vary. Check video, audio, MIDI, and printable-score export separately.",
   },
 ];

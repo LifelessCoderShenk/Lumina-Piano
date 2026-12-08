@@ -25,10 +25,10 @@ export default function Features() {
     >
       <div className="mt-14 space-y-16">
         {[
-          { media: homeMedia.edit, title: "Edit MIDI", href: "/showcase#note-correction", link: "Compare before & after", text: "Fix pitch, timing, length, and touch. Quantize or undo as you go." },
-          { media: homeMedia.score, title: "Create sheet music", href: "/showcase#score-example", link: "View sample score", text: "Turn MIDI into notation. Refine the score and export a PDF." },
-          { media: homeMedia.style, title: "Style your video", href: "/showcase#visual-styles", link: "Compare styles", text: "Colors, glow, particles, and MIDI-driven hands. Save your own presets." },
-          { media: homeMedia.record, title: "Record a performance", href: "/showcase#workspace", link: "See the workflow", text: "Combine camera, MIDI, and audio—or import footage. Align the visuals to your piano." },
+          { media: homeMedia.edit, title: "Edit MIDI", href: "/showcase#note-correction", link: "Compare before & after", text: "Fix notes, shift octaves, duplicate phrases, and tighten timing gently. Loop a passage and undo any edit." },
+          { media: homeMedia.score, title: "Create sheet music", href: "/showcase#score-example", link: "View sample score", text: "Turn MIDI into notation. Refine pitch and dynamics, rerecord a selected passage, and export a PDF." },
+          { media: homeMedia.style, title: "Style your video", href: "/showcase#visual-styles", link: "Compare styles", text: "Colors, glow, particles, and MIDI-driven hands. Save, refine, and reuse your looks—or undo a style change." },
+          { media: homeMedia.record, title: "Record a performance", href: "/showcase#workspace", link: "See the workflow", text: "Combine camera, MIDI, and audio—or import footage. Name, search, and favorite your transcription takes." },
         ].map(({ media, title, text, href, link }) => (
           <section key={title} className="grid items-center gap-8 md:grid-cols-2">
             <MediaPreview media={media} />
@@ -40,6 +40,11 @@ export default function Features() {
           </section>
         ))}
       </div>
+      <section className="mt-16 border-t border-line pt-10">
+        <h2 className="text-2xl font-medium">Export the moment you want.</h2>
+        <p className="mt-4 max-w-2xl leading-relaxed text-secondary">Export the whole MIDI piece or a selected passage. Choose landscape, portrait, or square, with up to 4K at 60 fps and synchronized piano audio.</p>
+        <Link href="/download" className="button button--primary mt-6">Download Lumina Piano</Link>
+      </section>
     </PageIntro>
   );
 }
