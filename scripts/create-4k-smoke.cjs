@@ -44,6 +44,12 @@ app.whenReady().then(async()=>{
    const project={ticksPerQuarter:480,totalTicks,tempoMap:[{tick:0,bpm:120,microsecondsPerBeat:500000}],timeSignatures:[{tick:0,numerator:4,denominator:4}],tracks:[{id:'test',name:'Test',channel:0,notes:Array.from({length:${durationSeconds}*2},(_,i)=>({id:'note'+i,pitch:[60,64,67,72][i%4],velocity:90,startTick:i*480,endTick:Math.min(totalTicks,i*480+360),visualEndTick:Math.min(totalTicks,i*480+360),sustainEndTick:Math.min(totalTicks,i*480+480)}))}]};
    const {cameraSystem}=await import('/src/camera/CameraSystem.ts');cameraSystem.init(1280,720);
    await loadProjectData(project);
+   const {MoveNotesCommand}=await import('/src/commands/MoveNotesCommand.ts');
+   new MoveNotesCommand(['note0'],1,0).execute();
+   const {createLuminaProjectDocument,serializeLuminaProject,parseLuminaProject,applyLuminaProjectDocument}=await import('/src/project/luminaProject.ts');
+   const saved=serializeLuminaProject(createLuminaProjectDocument(useAppStore.getState(),'Export round trip'));
+   await applyLuminaProjectDocument(parseLuminaProject(saved));
+   if(useAppStore.getState().projectData.tracks[0].notes[0].pitch!==61)throw new Error('Saved note edit lost');
    useAppStore.setState({viewportWidth:1280,viewportHeight:720,visualizerSettings:{aspectRatio:'16:9',resolution:'4K',framerate:30}});
    useAppStore.getState().setParticleSettings({enabled:true});
    const canvas=document.createElement('canvas');document.body.append(canvas);
@@ -56,7 +62,7 @@ app.whenReady().then(async()=>{
    if(useAppStore.getState().isExporting)throw new Error('Export flag stuck');
    if(canvas.width!==previousSize.width||canvas.height!==previousSize.height)throw new Error('Preview dimensions not restored '+JSON.stringify({previousSize,after:{width:canvas.width,height:canvas.height},store:{width:useAppStore.getState().viewportWidth,height:useAppStore.getState().viewportHeight}}));
    await renderer.destroy();registerActiveVisualizerRenderer(null);
-   return {frames,previewRestored:true};
+   return {frames,previewRestored:true,editedProjectReopened:true};
   })()`);
   await execute(ffmpeg,['-v','error','-i',output,'-f','null','-'],{windowsHide:true,timeout:180000});
   if(temps.size)throw new Error('Temporary export files leaked');

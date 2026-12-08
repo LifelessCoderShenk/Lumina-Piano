@@ -24,6 +24,18 @@ describe('CreateNoteEditor', () => {
   })
   afterEach(() => { cleanup(); commandHistory.clear(); resetStore() })
 
+  it('groups tools without losing the selected notes', () => {
+    useAppStore.getState().selectNotes(['note-1'])
+    render(<CreateNoteEditor />)
+    expect(screen.getByRole('button', { name: 'Quantize' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Fit timeline' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'View', exact: true }))
+    expect(screen.getByRole('button', { name: 'Fit timeline' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Quantize' })).toBeNull()
+    expect(useAppStore.getState().selectedNoteIds).toEqual(new Set(['note-1']))
+    expect(screen.getByRole('button', { name: 'Undo note edit' })).toBeTruthy()
+  })
+
   it('selects a phrase with shift-click, including simultaneous notes on other tracks', () => {
     useAppStore.getState().loadProject({ ...project, tracks: [...project.tracks, { id: 'left', name: 'Left hand', channel: 1, notes: [{ id: 'bass', pitch: 48, velocity: 60, startTick: 240, endTick: 360, visualEndTick: 360 }] }] }, buildTempoMap(project.tempoMap, 480))
     render(<CreateNoteEditor />)
@@ -48,6 +60,7 @@ describe('CreateNoteEditor', () => {
   it('focuses the selected phrase horizontally and vertically, including repeated fits', () => {
     useAppStore.getState().selectNotes(['note-2'])
     render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'View', exact: true }))
     const timeline = screen.getByLabelText('Note timeline')
     Object.defineProperty(timeline, 'clientWidth', { configurable: true, value: 200 })
     Object.defineProperty(timeline, 'clientHeight', { configurable: true, value: 180 })
@@ -65,6 +78,7 @@ describe('CreateNoteEditor', () => {
   it('loops the selected phrase on grid boundaries and toggles it off', () => {
     useAppStore.getState().selectNotes(['note-1', 'note-2'])
     render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'Playback', exact: true }))
     const button = screen.getByRole('button', { name: 'Loop selected phrase' })
     fireEvent.click(button)
     expect(useAppStore.getState()).toMatchObject({ loopEnabled: true, loopStartTick: 0, loopEndTick: 720, currentTick: 0, isPlaying: false })
@@ -79,6 +93,7 @@ describe('CreateNoteEditor', () => {
 
   it('replaces the loop with a newly selected phrase and disables the control without notes', () => {
     render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'Playback', exact: true }))
     const button = screen.getByRole('button', { name: 'Loop selected phrase' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'C4 at tick 100' }))
@@ -235,6 +250,7 @@ describe('CreateNoteEditor', () => {
   it('zooms the timeline and can fit the whole take to the viewport', () => {
     useAppStore.getState().loadProject({ ...project, totalTicks: 9_600 }, buildTempoMap(project.tempoMap, project.ticksPerQuarter))
     render(<CreateNoteEditor />)
+    fireEvent.click(screen.getByRole('button', { name: 'View', exact: true }))
     const timeline = screen.getByLabelText('Note timeline')
     Object.defineProperty(timeline, 'clientWidth', { configurable: true, value: 1_000 })
     const content = timeline.firstElementChild as HTMLElement

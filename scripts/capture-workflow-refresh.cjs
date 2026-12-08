@@ -1,0 +1,45 @@
+const {app,BrowserWindow}=require('electron');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const output=path.resolve('website/capture/workflow-stills');
+app.setPath('userData',path.resolve('.tmp/workflow-refresh-profile-'+Date.now()));
+app.whenReady().then(async()=>{
+ const win=new BrowserWindow({show:false,width:1280,height:720,useContentSize:true,webPreferences:{backgroundThrottling:false}});
+ win.webContents.setAudioMuted(true);
+ const js=code=>win.webContents.executeJavaScript(code);
+ const wait=async(code)=>{for(let i=0;i<600;i++){if(await js(code))return;await new Promise(r=>setTimeout(r,500));}throw new Error('Timed out: '+code);};
+ const shot=async(name)=>{win.showInactive();await new Promise(r=>setTimeout(r,1200));await fs.writeFile(path.join(output,name),(await win.webContents.capturePage()).toPNG());win.hide();console.log('CAPTURE',name);};
+ const click=async(label)=>js(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===${JSON.stringify(label)}||b.textContent.trim()===${JSON.stringify(label)});if(!b)throw Error('Missing button '+${JSON.stringify(label)});b.click();})()`);
+ try {
+  await fs.mkdir(output,{recursive:true});
+  await win.loadURL('http://127.0.0.1:5176/website/capture/workflow.html?stills');
+  await wait(`!![...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add MIDI'))`);
+  await shot('01-import.png');
+  await click('Add MIDI');
+  await wait(`!!document.querySelector('[aria-label="Edit notes"]')`);
+  await shot('02-loaded.png');
+  await click('Edit notes');
+  await wait(`!!document.querySelector('[aria-label="Performance note editor"]')`);
+  await js(`(async()=>{const {useAppStore}=await import('/src/store/store.ts');const state=useAppStore.getState();const n=state.projectData.tracks.flatMap(t=>t.notes).find(n=>n.pitch===77&&n.startTick===0);if(!n)throw Error('Demo note missing');state.selectNotes([n.id]);window.demoNoteId=n.id;})()`);
+  await click('View');await click('Zoom to selected phrase');await click('Edit');
+  await shot('03-wrong-note.png');
+  await js(`document.querySelector('[aria-label="Performance note editor"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}))`);
+  await js(`(async()=>{const {useAppStore}=await import('/src/store/store.ts');const n=useAppStore.getState().projectData.tracks.flatMap(t=>t.notes).find(n=>n.id===window.demoNoteId);if(n.pitch!==76)throw Error('Pitch correction failed');})()`);
+  await shot('04-corrected.png');
+  await click('Playback');await click('Loop selected phrase');await shot('04b-loop.png');await click('Loop selected phrase');
+  await click('View');await shot('04c-view.png');
+  console.log('UI_READY',await js(`document.body.innerText.slice(0,2200)`));
+  await click('Hide note editor');
+  await click('Settings');
+  await shot('05-style.png');
+  await click('Export current piece');
+  await wait(`!!document.querySelector('[aria-label="Output file"]')`);
+  await js(`document.querySelectorAll('details').forEach(d=>{if(d.querySelector('summary')?.textContent==='Video format')d.open=true;})`);
+  await shot('06-export-settings.png');
+  await click('Start Export');
+  await wait(`document.body.innerText.includes('Export Complete')||document.body.innerText.includes('Export complete')||document.body.innerText.includes('Export failed')`);
+  if(await js(`document.body.innerText.includes('Export failed')`))throw Error(await js('document.body.innerText'));
+  await shot('07-export-dialog.png');
+  console.log('WORKFLOW_CAPTURE_PASS');app.exit(0);
+ }catch(error){console.error(error);console.error(await js('document.body.innerText').catch(()=>''));app.exit(1);}
+});

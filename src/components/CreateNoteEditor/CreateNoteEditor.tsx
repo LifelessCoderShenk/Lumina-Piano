@@ -22,6 +22,7 @@ export function CreateNoteEditor() {
   const loopEnabled = useAppStore((state) => state.loopEnabled)
   const loopStart = useAppStore((state) => state.loopStartTick)
   const loopEnd = useAppStore((state) => state.loopEndTick)
+  const [toolGroup, setToolGroup] = useState<'Edit' | 'Playback' | 'View'>('Edit')
   const [gridDivision, setGridDivision] = useState(4)
   const [quantizeStrength, setQuantizeStrength] = useState(100)
   const [pixelsPerQuarter, setPixelsPerQuarter] = useState(DEFAULT_PIXELS_PER_QUARTER)
@@ -201,7 +202,15 @@ export function CreateNoteEditor() {
     >
       <div className={styles.toolbar}>
         <strong>{selected.size > 0 ? `${selected.size} selected` : 'Select notes'}</strong>
-        <button type="button" aria-label="Loop selected phrase" aria-pressed={selectionLoopActive} title="Loop selected phrase" disabled={selectionEnd <= selectionStart} onClick={loopSelection}><AppIcon icon={Repeat2} size={16} /></button>
+        <div className={styles.toolGroups} role="group" aria-label="Editor tools">
+          {(['Edit', 'Playback', 'View'] as const).map((group) => <button key={group} type="button" aria-pressed={toolGroup === group} aria-controls="note-editor-tools" onClick={() => setToolGroup(group)}>{group}</button>)}
+        </div>
+        <button type="button" aria-label="Undo note edit" disabled={!commandHistory.canUndo()} onClick={() => commandHistory.undo()}><AppIcon icon={Undo2} size={16} /></button>
+        <button type="button" aria-label="Redo note edit" disabled={!commandHistory.canRedo()} onClick={() => commandHistory.redo()}><AppIcon icon={Redo2} size={16} /></button>
+
+      </div>
+      <div id="note-editor-tools" className={styles.toolbar} aria-label={`${toolGroup} tools`}>
+        {toolGroup === 'Edit' && <>
         <label>Grid <select aria-label="Edit grid" value={gridDivision} onChange={(event) => setGridDivision(Number(event.target.value))}><option value="2">1/8</option><option value="3">1/8 triplet</option><option value="4">1/16</option><option value="6">1/16 triplet</option></select></label>
         <label>Strength <select aria-label="Quantize strength" value={quantizeStrength} onChange={(event) => setQuantizeStrength(Number(event.target.value))}>
           <option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option>
@@ -211,12 +220,7 @@ export function CreateNoteEditor() {
           <button type="button" aria-label="Transpose down one octave" title="Down one octave (Shift+Down)" disabled={!canTranspose(-12)} onClick={() => transpose(-12)}>−8ve</button>
           <button type="button" aria-label="Transpose up one octave" title="Up one octave (Shift+Up)" disabled={!canTranspose(12)} onClick={() => transpose(12)}>+8ve</button>
         </div>
-        <div className={styles.zoomTools} role="group" aria-label="Timeline zoom">
-          <button type="button" aria-label="Zoom out timeline" title="Zoom out" onClick={() => changeZoom(0.8)}><AppIcon icon={ZoomOut} size={16} /></button>
-          <button type="button" aria-label="Fit timeline" title="Fit whole take" onClick={fitTimeline}><AppIcon icon={Maximize2} size={15} /></button>
-          <button type="button" aria-label="Zoom to selected phrase" title="Zoom to selection" disabled={selectedNotes.length === 0} onClick={fitSelection}><AppIcon icon={Focus} size={15} /></button>
-          <button type="button" aria-label="Zoom in timeline" title="Zoom in" onClick={() => changeZoom(1.25)}><AppIcon icon={ZoomIn} size={16} /></button>
-        </div>
+
         <label className={styles.velocityControl}>
           Velocity
           <input
@@ -242,10 +246,20 @@ export function CreateNoteEditor() {
             {selectedVelocity == null && velocityDraft == null && selectedNotes.length > 1 ? 'Mixed' : displayedVelocity}
           </output>
         </label>
-        <button type="button" aria-label="Undo note edit" disabled={!commandHistory.canUndo()} onClick={() => commandHistory.undo()}><AppIcon icon={Undo2} size={16} /></button>
-        <button type="button" aria-label="Redo note edit" disabled={!commandHistory.canRedo()} onClick={() => commandHistory.redo()}><AppIcon icon={Redo2} size={16} /></button>
         <button type="button" aria-label="Duplicate selected phrase" title="Duplicate phrase (Ctrl/Cmd+D)" disabled={selected.size === 0} onClick={() => execute(new DuplicateNotesCommand([...selected], grid))}><AppIcon icon={CopyPlus} size={16} /></button>
         <button type="button" aria-label="Delete selected notes" disabled={selected.size === 0} onClick={() => execute(new DeleteNotesCommand([...selected]))}><AppIcon icon={Trash2} size={16} /></button>
+        </>}
+        {toolGroup === 'Playback' && <>
+        <button type="button" aria-label="Loop selected phrase" aria-pressed={selectionLoopActive} title="Loop selected phrase" disabled={selectionEnd <= selectionStart} onClick={loopSelection}><AppIcon icon={Repeat2} size={16} /></button>
+        </>}
+        {toolGroup === 'View' && <>
+        <div className={styles.zoomTools} role="group" aria-label="Timeline zoom">
+          <button type="button" aria-label="Zoom out timeline" title="Zoom out" onClick={() => changeZoom(0.8)}><AppIcon icon={ZoomOut} size={16} /></button>
+          <button type="button" aria-label="Fit timeline" title="Fit whole take" onClick={fitTimeline}><AppIcon icon={Maximize2} size={15} /></button>
+          <button type="button" aria-label="Zoom to selected phrase" title="Zoom to selection" disabled={selectedNotes.length === 0} onClick={fitSelection}><AppIcon icon={Focus} size={15} /></button>
+          <button type="button" aria-label="Zoom in timeline" title="Zoom in" onClick={() => changeZoom(1.25)}><AppIcon icon={ZoomIn} size={16} /></button>
+        </div>
+        </>}
       </div>
       <div ref={rollRef} className={styles.roll} aria-label="Note timeline">
         <div className={styles.rollContent} style={{ width, minWidth: '100%', height: ROW_HEIGHT * 88, backgroundSize: `100% ${ROW_HEIGHT}px, ${pixelsPerQuarter}px 100%` }} onPointerDown={seekFromTimeline}>

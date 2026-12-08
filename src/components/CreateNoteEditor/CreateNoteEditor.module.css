@@ -24,3 +24,5 @@
 .note:hover { filter:brightness(1.2); }
 .selected { outline:1px solid #fff; filter:brightness(1.22); z-index:2; }
 .resizeHandle { position:absolute; top:0; right:0; bottom:0; width:6px; cursor:ew-resize; }
+.toolGroups { display:flex; gap:4px; }
+.toolbar button:focus-visible { outline:2px solid #78b6ff; outline-offset:2px; }
