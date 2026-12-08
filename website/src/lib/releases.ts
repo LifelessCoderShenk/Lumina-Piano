@@ -1,9 +1,9 @@
 // Pin downloads to a reviewed release; never silently replace installer assets.
 export const windowsPreview = {
-  version: "1.0.4 Preview 1",
-  sha256: "474b03daca72f128c30831cc5c23dd16bbe415d7d2ea47b8d6e92b427f0fdc3b",
-  url: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/v1.0.4-preview.1/Lumina-Piano-1.0.4-Setup.exe",
-  notes: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/tag/v1.0.4-preview.1",
+  version: "1.0.5 Preview 1",
+  sha256: "be29041b1dfa47b4c5ed6d91c79c66d8bb8dd27d8855c58fb332c9afca286105",
+  url: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/v1.0.5-preview.1/Lumina-Piano-1.0.5-Setup.exe",
+  notes: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/tag/v1.0.5-preview.1",
 };
 
 export const macPreview = {

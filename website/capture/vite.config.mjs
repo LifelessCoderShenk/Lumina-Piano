@@ -9,6 +9,7 @@ const names = new Set(['export.webm', 'export-audio.wav', 'workflow-performance.
 const run = promisify(execFile)
 export default defineConfig({
   root: '.',
+  cacheDir: '.tmp/capture-vite-cache',
   plugins: [react(), {
     name: 'local-capture-export-bridge',
     enforce: 'pre',
@@ -38,6 +39,6 @@ export default defineConfig({
       })
     }
   }],
-  resolve: {alias: {'@':path.resolve('src')}},
+  resolve: {dedupe: ['react', 'react-dom'], alias: {'@':path.resolve('src')}},
 })
 
