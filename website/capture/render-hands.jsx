@@ -22,12 +22,14 @@ window.electronAPI.ffmpeg.run=async()=>{
 }
 createRoot(document.getElementById('root')).render(<CanvasArea engine="three" aspectRatioOverride="16:9" keyboardHeightRatio={.22}/>)
 const button=document.createElement('button')
+button.id='render-capture'
 button.textContent='Render revised hands'
 Object.assign(button.style,{position:'fixed',top:'8px',right:'12px',padding:'12px',zIndex:1000})
 button.onclick=async()=>{
  try {
   button.disabled=true
-  const midiFile = new URLSearchParams(location.search).get('piece') === 'chopin'
+  const hero = new URLSearchParams(location.search).get('piece') === 'hero'
+  const midiFile = hero || new URLSearchParams(location.search).get('piece') === 'chopin'
    ? 'chopin-showcase-excerpt.mid' : 'lumina-miniature.mid'
   await loadMidiBytes(new Uint8Array(await(await fetch('/website/public/media/'+midiFile)).arrayBuffer()))
   const state=useAppStore.getState()
@@ -51,6 +53,15 @@ button.onclick=async()=>{
     s.noteLabelColor='#FFFFFF'
    }
    s.handVisualization={enabled:true,opacity:78}
+   if (hero) {
+    s.backgroundStyle='flat'
+    s.createNoteColors.mode='pitchClass'
+    s.noteGlow=90
+    s.lightingIntensity=100
+    s.noteLabelsOnKeys=false
+    s.handVisualization={enabled:false,opacity:78}
+    s.particleSettings={...s.particleSettings,enabled:true,style:'wisp',density:135,glow:110,lifetime:135,size:80,speed:85,spread:80}
+   }
    s.visualizerSettings={...s.visualizerSettings,aspectRatio:'16:9',resolution:'1080p',framerate:60}
   })
   // Let React apply the generated-hand layout before taking the export snapshot.
@@ -58,7 +69,7 @@ button.onclick=async()=>{
   const engine=new ExportEngine()
   engine.onProgress(p=>{button.textContent=`Rendering ${Math.round(p.progress*100)}%`})
 
-  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true})
+  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true,...(hero ? {range:{startSeconds:3,endSeconds:19}} : {})})
   button.textContent='Render complete'
  }catch(error){button.disabled=false;button.textContent=String(error)}
 }

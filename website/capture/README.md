@@ -78,3 +78,6 @@ Recaptured the import, loaded view, actual F5-to-E5 edit, style settings, output
 
 ## December 2026 workflow refresh
 Captured the actual app with scripts/capture-workflow-refresh.cjs: MIDI import, pitch correction, grouped Edit/Playback/View tools, phrase loop, styling, and completed export. The walkthrough combines authentic still captures with a real 1080p60 ExportEngine render of the original MIDI miniature. Captions sit below the full, proportionally scaled frame. This is an edited walkthrough, not a continuous screen recording or a physical-device demonstration. No hardware was available.
+
+## December 9 hero refresh
+`scripts/capture-hero.cjs` opens `render-hands.html?piece=hero` in muted Electron and exports seconds 3–19 of the existing Chopin excerpt through Lumina's ExportEngine. Aurora Glass uses a flat background, crystal notes, pitch colors, note glow 90, and wisp particles: density 135, glow 110, lifetime 135, size 80, speed 85, spread 80. Generated hands and labels are disabled for the hero. These are capture settings, not app defaults. The output is encoded as silent H.264 at 1920×1080/60 fps, CRF 20, with faststart. The homepage retains its existing fade into the text, pause control, and reduced-motion behavior. No particles are added in postproduction.
