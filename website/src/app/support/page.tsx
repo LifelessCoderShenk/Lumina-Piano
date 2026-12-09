@@ -44,10 +44,34 @@ const answers = [
   },
 ];
 
+const betaChecks = [
+  "Install on your Windows computer and open a sample piece.",
+  "Sign in with Google, close Lumina, and reopen it. Check your account is still shown.",
+  "Import a MIDI file, change a note, save the project, and reopen it. Check your edit survived.",
+  "Export a short video with audio. Play it outside Lumina and check timing, clarity, and the watermark.",
+  "If you have a keyboard and pedal, record a short phrase with sustain. Replay it, correct a note, and export.",
+  "If available, try your microphone and camera. Check the saved recording and audio/video alignment.",
+];
+
+const betaEmail = `mailto:${site.supportEmail}?${new URLSearchParams({
+  subject: "Lumina Windows beta feedback",
+  body: "App version:\r\nWindows version:\r\n\r\nWhat worked?\r\n\r\nWhat was confusing or failed?\r\n\r\nSteps to repeat it:\r\n1. \r\n\r\nExpected result:\r\nActual result:\r\n\r\nKeyboard/pedal, microphone, camera tested (or not available):\r\n\r\nPlease omit passwords, sign-in codes, and private recordings.",
+}).toString().replaceAll("+", "%20")}`;
+
 export default function Support() {
   return (
     <PageIntro eyebrow="Support" title="A little help." description="Get started. Get back to playing.">
       <div className="mt-12 max-w-3xl divide-y divide-line border-y border-line">
+        <details id="beta-checklist" className="scroll-mt-28 py-5">
+          <summary className="cursor-pointer rounded-sm text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-4">
+            Try the Windows beta
+          </summary>
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-base leading-relaxed text-secondary">
+            {betaChecks.map((check) => <li key={check}>{check}</li>)}
+          </ol>
+          <p className="mt-4 text-secondary">Skip hardware checks if you don’t have the devices. Tell us where you got stuck—even if nothing crashed.</p>
+          <a href={betaEmail} className="button button--secondary mt-6">Send beta feedback</a>
+        </details>
         {answers.map(({ question, answer }) => (
           <details key={question} className="py-5">
             <summary className="cursor-pointer rounded-sm text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-4">

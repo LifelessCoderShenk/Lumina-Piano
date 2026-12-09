@@ -13,7 +13,7 @@ export const macPreview = {
 };
 
 export const previewFeedbackUrl = "https://github.com/LifelessCoderShenk/Lumina-Piano/issues/new?" + new URLSearchParams({
+  template: "preview-feedback.yml",
   title: "[Lumina preview] ",
-  body: "App version:\nWindows/macOS version:\nProcessor (Intel/Apple Silicon):\n\nWhat happened?\n\nSteps to reproduce:\n1. \n\nWhat did you expect?\n\nReports are public. Do not include passwords, sign-in links, or private recordings.",
 }).toString();
 

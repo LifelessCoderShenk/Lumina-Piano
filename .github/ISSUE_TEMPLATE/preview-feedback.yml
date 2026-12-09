@@ -1,0 +1,43 @@
+name: Preview feedback
+description: Report a problem or confusing step in Lumina Piano.
+title: "[Preview] "
+body:
+  - type: markdown
+    attributes:
+      value: "Reports here are public. Keep passwords, sign-in links, and private recordings out. For private feedback, email luminapiano.app@gmail.com."
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "For example: 1.0.5 Preview 1"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and computer
+      placeholder: Windows version, processor, and graphics card if known
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What failed or felt confusing?
+      description: Include what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: "1. Open a MIDI file…"
+  - type: textarea
+    id: devices
+    attributes:
+      label: Recording devices tested
+      description: Keyboard, sustain pedal, microphone, and camera models, or “not available”.
+  - type: textarea
+    id: export
+    attributes:
+      label: Export settings, if relevant
+      description: Format, resolution, frame rate, quality, and whole piece or passage.
