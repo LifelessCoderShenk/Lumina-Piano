@@ -16,7 +16,7 @@ const answers = [
   },
   {
     question: "Does the free trial expire?",
-    answer: "No. The trial has no time limit. Video exports include the Lumina symbol and name, including when you are signed in. Paid licenses are not available yet.",
+    answer: "No. The trial has no time limit. Trial exports include the Lumina symbol and name. A one-time license removes the watermark; see Pricing for availability.",
   },
   {
     question: "How do I sign in to the app?",

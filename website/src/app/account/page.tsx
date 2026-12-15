@@ -3,11 +3,13 @@ import { accountClient } from "@/lib/auth/server";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { signOut } from "@/app/login/actions";
 import { accountDeletionEmailUrl, site } from "@/lib/site";
+import { checkoutEnabled } from "@/lib/billing/config";
 
 export const metadata = { title: "Your account" };
 export const dynamic = "force-dynamic";
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ purchase?: string }> }) {
+  const { purchase } = await searchParams;
   const client = await accountClient();
   if (!client) redirect("/login");
   const { data: { user } } = await client.auth.getUser();
@@ -18,9 +20,13 @@ export default async function AccountPage() {
   return <section className="mx-auto max-w-2xl px-6 py-20 sm:py-28">
     <h1 className="text-4xl font-semibold tracking-tight">Your account.</h1>
     <p className="mt-3 break-all text-secondary">{user.email}</p>
+    {!paid && purchase === "processing" && <p role="status" className="mt-6 text-secondary">We’re confirming your payment. Refresh your license in a moment; you don’t need to pay again. <a href="/account?purchase=processing" className="underline">Refresh license</a></p>}
+    {!paid && purchase === "error" && <p role="alert" className="mt-6 text-secondary">Checkout couldn’t open. Please try again, or contact support.</p>}
+    {!paid && purchase === "canceled" && <p role="status" className="mt-6 text-secondary">Checkout closed. Your free trial is still available.</p>}
     <div className="my-10 rounded-2xl border border-line bg-card p-7">
       <h2 className="text-2xl font-medium">{error ? "Account status unavailable" : paid ? "Lifetime license" : "Free trial"}</h2>
-      <p className="mt-3 text-secondary">{error ? "Please refresh to try again." : paid ? "Your one-time license is linked to this account." : "No time limit. Exports include the Lumina watermark."}</p>
+      <p className="mt-3 text-secondary">{error ? "Please refresh to try again." : paid ? "Sign in with this account in Lumina and choose Refresh license for watermark-free exports. An internet connection is needed to verify your license when exporting." : "No time limit. Exports include the Lumina watermark."}</p>
+      {!error && !paid && purchase !== "processing" && checkoutEnabled() && <form action="/api/checkout" method="post" className="mt-6"><Button type="submit">Buy one-time license — $10 USD</Button></form>}
       <ButtonLink href="/download" className="mt-6">Get Lumina Piano</ButtonLink>
     </div>
     <form action={signOut}><Button type="submit" variant="secondary">Sign out</Button></form>
