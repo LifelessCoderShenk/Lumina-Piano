@@ -3,6 +3,7 @@ import styles from './AccountControl.module.css'
 
 export function AccountControl() {
   const [email, setEmail] = useState<string | null>(null)
+  const [paid, setPaid] = useState(false)
   const [busy, setBusy] = useState<'checking' | 'signingIn' | 'signingOut' | null>('checking')
   const [message, setMessage] = useState('')
   const panel = useRef<HTMLDetailsElement>(null)
@@ -12,7 +13,7 @@ export function AccountControl() {
     let active = true
     const account = window.electronAPI?.account
     if (!account) { setBusy(null); return }
-    account.status().then(value => { if (active) setEmail(value.email) })
+    account.status().then(value => { if (active) { setEmail(value.email); setPaid(value.plan === 'lifetime') } })
       .catch(() => { if (active) setMessage('Could not check your account. Try again when connected.') })
       .finally(() => { if (active) setBusy(null) })
     return () => { active = false }
@@ -31,8 +32,9 @@ export function AccountControl() {
     if (!account) { setMessage('Open the desktop app to sign in.'); return }
     setBusy(action === 'status' ? 'checking' : action === 'signIn' ? 'signingIn' : 'signingOut')
     setMessage('')
-    try { setEmail((await account[action]()).email) }
+    try { const value = await account[action](); setEmail(value.email); setPaid(value.plan === 'lifetime') }
     catch (error) {
+      setPaid(false)
       setMessage(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, '') : 'Could not update your account. Please try again.')
     } finally { setBusy(null) }
   }
@@ -44,17 +46,18 @@ export function AccountControl() {
     }
   }}>
     <summary ref={trigger} className={styles.trigger}>
-      {busy === 'checking' ? 'Checking account…' : email ? 'Trial · Account' : 'Trial · Sign in'}
+      {busy === 'checking' ? 'Checking account…' : paid ? 'Licensed · Account' : email ? 'Trial · Account' : 'Trial · Sign in'}
     </summary>
     <div className={styles.panel}>
       <h2>Account</h2>
       <p className={styles.email}>{email ?? 'Sign in with your website account.'}</p>
-      <div className={styles.trial}><strong>Free trial · No time limit</strong><span>Exports include the Lumina watermark.</span></div>
+      <div className={styles.trial}><strong>{paid ? 'One-time license' : 'Free trial · No time limit'}</strong><span>{paid ? 'Watermark-free exports. Connect when exporting to verify your license.' : 'Exports include the Lumina watermark.'}</span></div>
       {busy && <p role="status">{busy === 'signingIn' ? 'Finish signing in through your browser.' : busy === 'signingOut' ? 'Signing out…' : 'Checking your account…'}</p>}
       {message && <p role="alert">{message}</p>}
       <div className={styles.actions}>
         <button disabled={!!busy} onClick={() => void act(email ? 'signOut' : 'signIn')}>{email ? 'Sign out' : 'Continue with Google'}</button>
         {message && <button disabled={!!busy} onClick={() => void act('status')}>Retry status</button>}
+        {email && !message && <button disabled={!!busy} onClick={() => void act('status')}>Refresh license</button>}
       </div>
     </div>
   </details>

@@ -294,6 +294,17 @@ describe('ExportEngine', () => {
     await expect(engine.export(createSettings())).rejects.toMatchObject({ code: 'NOT_INITIALIZED' })
   })
 
+  it.each(['trial', 'lifetime'] as const)('uses the verified %s license when composing frames', async (plan) => {
+    loadProject(480)
+    const status = vi.fn().mockResolvedValue({ email: 'pianist@example.com', plan })
+    window.electronAPI.account = { status, signIn: status, signOut: status }
+    const context = document.createElement('canvas').getContext('2d')!
+    await new ExportEngine().export(createSettings({ includeAudio: false }))
+    expect(status).toHaveBeenCalledOnce()
+    if (plan === 'trial') expect(context.fillText).toHaveBeenCalledWith('Lumina', expect.any(Number), expect.any(Number))
+    else expect(context.fillText).not.toHaveBeenCalled()
+  })
+
   it('suspends the active renderer for offline export and restores it before playback resumes', async () => {
     loadProject(480)
     useAppStore.setState({

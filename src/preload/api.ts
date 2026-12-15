@@ -18,9 +18,9 @@ export interface ElectronExportBridge {
 
 export interface ElectronAPI {
   account?: {
-    status(): Promise<{ email: string | null }>
-    signIn(): Promise<{ email: string | null }>
-    signOut(): Promise<{ email: string | null }>
+    status(): Promise<{ email: string | null; plan?: 'trial' | 'lifetime' }>
+    signIn(): Promise<{ email: string | null; plan?: 'trial' | 'lifetime' }>
+    signOut(): Promise<{ email: string | null; plan?: 'trial' | 'lifetime' }>
   }
   showSaveDialog(options: SaveDialogOptions): Promise<string | null>
   openJsonFile(): Promise<string | null>

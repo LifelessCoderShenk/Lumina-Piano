@@ -1,5 +1,5 @@
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
-import { trialFrameComposer } from './trialWatermark'
+import { requiresTrialWatermark, trialFrameComposer } from './trialWatermark'
 
 import { mkdirExportDir, rmExportDir } from './exportFileSystem'
 import { writeAudioBufferToWav } from './wavWriter'
@@ -247,7 +247,7 @@ export class ExportEngine {
 
     const target = new ArrayBufferTarget()
     const canvas = activeRenderer.getCanvas()
-    const composeTrialFrame = trialFrameComposer(canvas)
+    const composeTrialFrame = await requiresTrialWatermark() ? trialFrameComposer(canvas) : () => canvas
     const muxer = new Muxer({
       firstTimestampBehavior: 'offset',
       target,

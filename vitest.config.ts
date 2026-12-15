@@ -3,6 +3,6 @@ import { configDefaults, defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     environment: 'jsdom',
-    exclude: [...configDefaults.exclude, '.tmp/**', 'final/**'],
+    exclude: [...configDefaults.exclude, '.tmp/**', 'final/**', 'website/**'],
   },
 })

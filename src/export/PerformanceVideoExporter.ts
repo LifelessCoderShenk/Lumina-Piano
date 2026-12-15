@@ -1,5 +1,5 @@
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
-import { drawTrialWatermark } from './trialWatermark'
+import { drawTrialWatermark, requiresTrialWatermark } from './trialWatermark'
 
 import type { CameraOverlaySettings, VisualizerSettings } from '../store/types'
 import {
@@ -61,6 +61,7 @@ export async function exportPerformanceVideoDeterministically(
 ): Promise<{ outputPath: string }> {
   assertWebCodecsAvailable()
   throwIfAborted(options.abortSignal)
+  const watermarked = await requiresTrialWatermark()
 
   const sourceVideo = document.createElement('video')
   const sourceUrl = URL.createObjectURL(recordingBlob)
@@ -159,7 +160,7 @@ export async function exportPerformanceVideoDeterministically(
         height,
       )
 
-      drawTrialWatermark(context, width, height)
+      if (watermarked) drawTrialWatermark(context, width, height)
       const frame = new VideoFrame(canvas, {
         duration: frameDurationMicros,
         timestamp: resolvePerformanceFrameTimestampMicros(frameIndex, frameRate),

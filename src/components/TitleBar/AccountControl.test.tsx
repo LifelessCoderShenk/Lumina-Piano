@@ -50,3 +50,14 @@ it('closes with Escape and returns focus to the account control', async () => {
   expect(trigger.closest('details')?.open).toBe(false)
   expect(document.activeElement).toBe(trigger)
 })
+
+it('refreshes a purchased license without requiring another sign-in', async () => {
+  const account = setup('pianist@example.com')
+  render(<AccountControl />)
+  await screen.findByText('Trial · Account')
+  account.status.mockResolvedValue({ email: 'pianist@example.com', plan: 'lifetime' })
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh license' }))
+  await screen.findByText('Licensed · Account')
+  expect(screen.getByText(/Watermark-free exports/)).toBeTruthy()
+  expect(account.signIn).not.toHaveBeenCalled()
+})

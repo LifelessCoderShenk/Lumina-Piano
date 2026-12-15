@@ -1,6 +1,12 @@
-/** First trial build: every video export is watermarked, including signed-in users.
- * No local preference or account metadata can enable paid exports.
+/** Check the trusted main-process account service once for each export job.
+ * No project setting or renderer account badge controls the license decision.
  */
+export async function requiresTrialWatermark(): Promise<boolean> {
+  const account = window.electronAPI?.account
+  if (!account) return true
+  try { return (await account.status()).plan !== 'lifetime' }
+  catch { throw new Error('Could not verify your license. Connect and retry, or sign out to export with the trial watermark.') }
+}
 // Same Lucide Piano mark used by the website brand; cached vector stays crisp at 4K.
 let symbol: Path2D | undefined
 export function drawTrialWatermark(context: CanvasRenderingContext2D, width: number, height: number) {

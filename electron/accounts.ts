@@ -9,7 +9,8 @@ import { atomicWrite } from './atomicWrite'
 const url = 'https://sijaebntazfvxnrcykyx.supabase.co'
 const key = 'sb_publishable_BW8fwV_Szqx_nIshgk4j1g_Rfu74-Dy'
 const callback = 'http://127.0.0.1:43821/auth/callback'
-let pending: Promise<{ email: string | null }> | null = null
+type DesktopAccount = { email: string | null; plan: 'trial' | 'lifetime' }
+let pending: Promise<DesktopAccount> | null = null
 let client: ReturnType<typeof createClient> | null = null
 
 function accountClient() {
@@ -39,14 +40,18 @@ function accountClient() {
 export async function desktopAccount() {
   const { data, error } = await accountClient().auth.getUser()
   if (error && error.name !== 'AuthSessionMissingError') throw new Error('Could not verify your account. Check your connection and try again.')
-  return { email: data.user?.email ?? null }
+  if (!data.user) return { email: null, plan: 'trial' as const }
+  const { data: entitlement, error: licenseError } = await accountClient().from('account_entitlements')
+    .select('plan').eq('user_id', data.user.id).single<{ plan: string }>()
+  if (licenseError) throw new Error('Could not verify your license. Check your connection and try again.')
+  return { email: data.user.email ?? null, plan: entitlement?.plan === 'lifetime' ? 'lifetime' as const : 'trial' as const }
 }
 
 export async function desktopSignOut() {
   if (pending) throw new Error('Finish or wait for the current sign-in to expire before signing out.')
   const { error } = await accountClient().auth.signOut({ scope: 'local' })
   if (error) throw new Error('Could not sign out. Please try again.')
-  return { email: null }
+  return { email: null, plan: 'trial' as const }
 }
 
 export function desktopSignIn() {
@@ -55,19 +60,19 @@ export function desktopSignIn() {
   return pending
 }
 
-async function signIn(): Promise<{ email: string | null }> {
+async function signIn(): Promise<DesktopAccount> {
   if (!await safeStorage.isAsyncEncryptionAvailable()) throw new Error('Secure account storage is unavailable.')
   const supabase = accountClient()
   return new Promise((resolve, reject) => {
     let exchanging = false
     let finished = false
-    const finish = (error?: Error, email?: string | null) => {
+    const finish = (error?: Error, account?: DesktopAccount) => {
       if (finished) return
       finished = true
       clearTimeout(timeout)
       server.close()
       if (error) reject(error)
-      else resolve({ email: email ?? null })
+      else resolve(account ?? { email: null, plan: 'trial' })
     }
     const server = createServer(async (request, response) => {
       response.setHeader('Cache-Control', 'no-store')
@@ -88,7 +93,7 @@ async function signIn(): Promise<{ email: string | null }> {
         const account = await desktopAccount()
         if (!account.email) throw new Error('Could not verify this account.')
         response.end('Signed in. You can close this tab and return to Lumina Piano.')
-        finish(undefined, account.email)
+        finish(undefined, account)
       } catch {
         response.writeHead(400).end('Could not verify sign-in. Return to Lumina and try again.')
         finish(new Error('Could not verify sign-in. Please try again.'))
