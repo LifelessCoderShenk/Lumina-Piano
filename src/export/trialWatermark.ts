@@ -1,11 +1,11 @@
 /** Check the trusted main-process account service once for each export job.
- * No project setting or renderer account badge controls the license decision.
+ * No project setting or renderer account badge controls the watermark decision.
  */
 export async function requiresTrialWatermark(): Promise<boolean> {
   const account = window.electronAPI?.account
   if (!account) return true
-  try { return (await account.status()).plan !== 'lifetime' }
-  catch { throw new Error('Could not verify your license. Connect and retry, or sign out to export with the trial watermark.') }
+  try { return !(await account.status()).email }
+  catch { throw new Error('Could not verify your account. Connect and retry, or sign out to export with a watermark.') }
 }
 // Same Lucide Piano mark used by the website brand; cached vector stays crisp at 4K.
 let symbol: Path2D | undefined

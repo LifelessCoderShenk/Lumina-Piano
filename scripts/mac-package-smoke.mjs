@@ -31,7 +31,7 @@ try {
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Renderer check timed out.')), 30_000);
     const check = () => socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: {
-      expression: `Boolean(document.body?.innerText.includes('Trial · Sign in') && typeof window.electronAPI?.account?.signIn === 'function')`,
+      expression: `Boolean(document.body?.innerText.includes('Sign in') && typeof window.electronAPI?.account?.signIn === 'function')`,
       returnByValue: true,
     } }));
     socket.onopen = check;

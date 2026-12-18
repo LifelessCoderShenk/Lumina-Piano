@@ -294,14 +294,14 @@ describe('ExportEngine', () => {
     await expect(engine.export(createSettings())).rejects.toMatchObject({ code: 'NOT_INITIALIZED' })
   })
 
-  it.each(['trial', 'lifetime'] as const)('uses the verified %s license when composing frames', async (plan) => {
+  it.each([null, 'pianist@example.com'] as const)('checks the signed-in email %s when composing frames', async (email) => {
     loadProject(480)
-    const status = vi.fn().mockResolvedValue({ email: 'pianist@example.com', plan })
+    const status = vi.fn().mockResolvedValue({ email, plan: 'trial' })
     window.electronAPI.account = { status, signIn: status, signOut: status }
     const context = document.createElement('canvas').getContext('2d')!
     await new ExportEngine().export(createSettings({ includeAudio: false }))
     expect(status).toHaveBeenCalledOnce()
-    if (plan === 'trial') expect(context.fillText).toHaveBeenCalledWith('Lumina', expect.any(Number), expect.any(Number))
+    if (!email) expect(context.fillText).toHaveBeenCalledWith('Lumina', expect.any(Number), expect.any(Number))
     else expect(context.fillText).not.toHaveBeenCalled()
   })
 
