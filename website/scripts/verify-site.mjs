@@ -25,6 +25,9 @@ for (const path of ['/', '/features', '/showcase', '/pricing', '/download', '/su
 assert.match(pages.get('/support'), /mailto:luminapiano\.app@gmail\.com/);
 assert.match(pages.get('/support'), /manual request, not instant deletion/);
 assert.match(pages.get('/pricing'), /No time limit/);
+assert.match(pages.get('/'), /without a watermark/i);
+assert.doesNotMatch(pages.get('/'), /one-time license|trial and purchase|href="\/pricing"/i);
+assert.doesNotMatch(pages.get('/pricing'), /checkout|\$10|purchase/i);
 assert.match(pages.get('/download'), /No time limit/);
 assert.match(pages.get('/privacy'), /90 days/);
 assert.match(pages.get('/terms'), /no time limit/i);

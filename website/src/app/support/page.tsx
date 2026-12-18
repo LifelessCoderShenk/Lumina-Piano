@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Support",
-  description: "Help with Lumina Piano installation, Google sign-in, and trial exports.",
+  description: "Help with Lumina Piano installation, Google sign-in, and video exports.",
 };
 
 const answers = [
@@ -15,12 +15,12 @@ const answers = [
     answer: "Install Lumina, open a sample piece or import a MIDI file, then export a short video. You can explore the preview without signing in.",
   },
   {
-    question: "Does the free trial expire?",
-    answer: "No. The trial has no time limit. Trial exports include the Lumina symbol and name. A one-time license removes the watermark; see Pricing for availability.",
+    question: "How do I export without a watermark?",
+    answer: "Use the latest desktop app and sign in with a free account. Export the video again to save a copy without the watermark.",
   },
   {
     question: "How do I sign in to the app?",
-    answer: "Choose Trial · Sign in at the top-right, then Continue with Google. Use the same Google account as the website. Finish in your browser and return to Lumina.",
+    answer: "Choose Sign in at the top-right, then Continue with Google. Use the same Google account as the website. Finish in your browser and return to Lumina.",
   },
   {
     question: "What if sign-in fails?",
@@ -32,7 +32,7 @@ const answers = [
   },
   {
     question: "Can I work offline?",
-    answer: "Local MIDI editing and video exports do not require sign-in. Signing in and checking your account require an internet connection. Offline exports still include the trial watermark.",
+    answer: "You can edit MIDI and export as a guest offline. Guest videos include the Lumina watermark. Connect to verify your account for watermark-free exports.",
   },
   {
     question: "Why does my computer warn about the download?",
@@ -48,7 +48,7 @@ const betaChecks = [
   "Install on your Windows computer and open a sample piece.",
   "Sign in with Google, close Lumina, and reopen it. Check your account is still shown.",
   "Import a MIDI file, change a note, save the project, and reopen it. Check your edit survived.",
-  "Export a short video with audio. Play it outside Lumina and check timing, clarity, and the watermark.",
+  "Export a short video with audio. Play it outside Lumina and check timing, clarity, and that the watermark is absent when signed in.",
   "If you have a keyboard and pedal, record a short phrase with sustain. Replay it, correct a note, and export.",
   "If available, try your microphone and camera. Check the saved recording and audio/video alignment.",
 ];

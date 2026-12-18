@@ -8,8 +8,8 @@ export default function Terms() {
   return <LegalPage title="Preview terms">
     <h2>Using the preview</h2>
     <p>Lumina Piano provides tools to visualize, record, edit, and export piano performances. You may install the official preview and use it to create and export work you have the right to use. Preview features may change and errors may occur. Keep separate backups of important projects and original recordings.</p>
-    <h2>Free trial</h2>
-    <p>The current trial has no time limit. Video exports include the Lumina symbol and name, including when you are signed in. No checkout or paid activation is currently available. A one-time license is planned; pricing and purchase terms will be provided before purchases open. The preview does not enroll you in a paid subscription or automatically charge you.</p>
+    <h2>Free accounts</h2>
+    <p>Lumina Piano is free with no time limit. In the latest app, sign in and connect to the internet to export videos without a watermark. Guest exports include the Lumina symbol and name.</p>
     <h2>Your content</h2>
     <p>You retain your rights in the material you bring to Lumina and your original performances. Use music, MIDI files, recordings, images, and other material that you have permission to use. Exporting a video does not grant rights to another person’s composition, recording, or arrangement.</p>
     <h2>Accounts</h2>

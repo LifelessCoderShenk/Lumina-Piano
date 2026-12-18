@@ -10,7 +10,6 @@ const links = [
   ["/", "Home"],
   ["/features", "Features"],
   ["/showcase", "Showcase"],
-  ["/pricing", "Pricing"],
   ["/account", "Account"],
 ] as const;
 

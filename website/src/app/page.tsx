@@ -52,9 +52,9 @@ const questions = [
       "Lumina Piano is designed for Windows and macOS. Official installers and installation details will appear on the Download page.",
   },
   {
-    question: "How does the trial work?",
+    question: "Is Lumina Piano free?",
     answer:
-      "The free trial includes watermarked exports. The purchase model is a one-time license; its price has not yet been decided.",
+      "Yes. Sign in to the app with a free account to export without a watermark. Guest exports include the Lumina watermark.",
   },
 ];
 
@@ -167,7 +167,7 @@ export default function Home() {
       <section className={styles.downloadBand} aria-labelledby="download-title">
         <div className={styles.container}>
           <h2 id="download-title">Try Lumina with your next performance.</h2>
-          <p>Free trial with watermarked exports.</p>
+          <p>Sign in for free to export without a watermark.</p>
           <div className={styles.downloadButtons}>
             <Link
               href="/download"
@@ -190,51 +190,6 @@ export default function Home() {
             Windows and macOS previews available.
           </p>
         </div>
-      </section>
-
-      <section
-        className={`${styles.container} ${styles.license}`}
-        aria-labelledby="license-title"
-      >
-        <h2 id="license-title">Free trial. One-time license.</h2>
-        <p>
-          Try Lumina before purchasing. The license price is still being
-          decided.
-        </p>
-        <div className={styles.tableWrap}>
-          <table>
-            <caption className="sr-only">
-              Lumina Piano trial and purchase information
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Details</th>
-                <th scope="col">Free trial</th>
-                <th scope="col">One-time license</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Exports</th>
-                <td>Watermarked</td>
-                <td>Without trial watermark</td>
-              </tr>
-              <tr>
-                <th scope="row">Payment</th>
-                <td>Free</td>
-                <td>One-time purchase</td>
-              </tr>
-              <tr>
-                <th scope="row">Price</th>
-                <td>No charge</td>
-                <td>To be decided</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <Link href="/pricing" className={styles.pricingLink}>
-          Pricing information
-        </Link>
       </section>
 
       <section
