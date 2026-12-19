@@ -9,7 +9,13 @@ app.whenReady().then(async () => {
     if (process.env.LUMINA_LOOK) url.searchParams.set('look', process.env.LUMINA_LOOK);
     if (process.env.LUMINA_PROMO === '1') url.searchParams.set('promo', '1');
     if (process.env.LUMINA_LESSON) url.searchParams.set('lesson', process.env.LUMINA_LESSON);
-    if (process.env.LUMINA_PLAYTHROUGH === 'elise') url.searchParams.set('playthrough', 'elise');
+    if (['elise', 'pool'].includes(process.env.LUMINA_PLAYTHROUGH)) url.searchParams.set('playthrough', process.env.LUMINA_PLAYTHROUGH);
+    const clip = process.env.LUMINA_CLIP;
+    if (clip) {
+      if (!/^[a-z0-9-]{1,64}$/.test(clip)) throw new Error('Use a lowercase clip ID with letters, digits and hyphens.');
+      url.searchParams.set('clip', clip);
+    }
+    if (process.env.LUMINA_STUDY === '1') url.searchParams.set('study', '1');
     await win.loadURL(url.href);
     for (let i = 0; i < 120; i++) {
       if (await win.webContents.executeJavaScript("!!document.querySelector('#render-capture')")) break;
@@ -22,8 +28,8 @@ app.whenReady().then(async () => {
       if (status === 'Render complete') {
         const directory = path.resolve('website/capture/output');
         const lesson = url.searchParams.get('lesson');
-        const target = ['elise','joy','bells'].includes(lesson) ? 'lesson-' + lesson :
-          url.searchParams.has('playthrough') ? 'elise-master' : null;
+        const target = clip ? 'clip-' + clip : url.searchParams.has('study') ? 'study' : ['elise','joy','bells'].includes(lesson) ? 'lesson-' + lesson :
+          url.searchParams.has('playthrough') ? url.searchParams.get('playthrough') + '-master' : null;
         if (target) {
           await require('node:fs/promises').copyFile(path.join(directory, 'workflow-performance.mp4'), path.join(directory, target + '.mp4'));
         }
@@ -31,7 +37,7 @@ app.whenReady().then(async () => {
         app.quit();
         return;
       }
-      if (/Error/.test(status)) throw new Error(status);
+      if (/Error/.test(status) || await win.webContents.executeJavaScript("!document.querySelector('#render-capture').disabled")) throw new Error(status);
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     throw new Error('Hero export timed out');

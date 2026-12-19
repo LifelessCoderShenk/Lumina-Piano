@@ -21,6 +21,8 @@ export interface AlignmentPoint {
 }
 
 export interface VisualizerSettings {
+  angledNotes?: boolean
+  exportScore?: boolean
   fitPlayedKeys?: boolean
   portraitBottomSpace?: number
   pianoRoom?: boolean

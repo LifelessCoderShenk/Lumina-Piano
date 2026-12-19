@@ -24,6 +24,12 @@ export function ExportFormatControl({ range, includeAudio }: { range?: ExportSet
         <option value="fit">Fit</option><option value="16:9">Landscape · 16:9</option><option value="9:16">Portrait · 9:16</option><option value="1:1">Square · 1:1</option><option value="4:3">Classic · 4:3</option>
       </select>
     </label>
+    <label className={styles.switchRow}>Angled falling notes
+      <input type="checkbox" checked={!!settings.angledNotes} onChange={event => update({ angledNotes: event.target.checked })} />
+    </label>
+    <label className={styles.switchRow}>Include sheet music
+      <input type="checkbox" checked={!!settings.exportScore} onChange={event => update({ exportScore: event.target.checked })} />
+    </label>
     {settings.aspectRatio === '9:16' && <label className={styles.switchRow}>Fit played keys
       <input type="checkbox" checked={!!settings.fitPlayedKeys} onChange={event => update({ fitPlayedKeys: event.target.checked })} />
     </label>}

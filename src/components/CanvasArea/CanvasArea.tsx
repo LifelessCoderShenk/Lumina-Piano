@@ -573,6 +573,7 @@ export function CanvasArea({
           }
 
           const availableWidth = availableAreaRef.current.clientWidth
+          if (getAppState().isExporting) return
           const availableHeight = availableAreaRef.current.clientHeight
           if (availableWidth <= 0 || availableHeight <= 0) {
             return
@@ -638,7 +639,7 @@ export function CanvasArea({
 
   useEffect(() => {
     const size = lastAppliedRenderSizeRef.current
-    if (!isRendererReadyRef.current || size == null) return
+    if (!isRendererReadyRef.current || size == null || getAppState().isExporting) return
 
     const layoutContext = layoutContextRef.current
     if (layoutContext == null) {

@@ -1,10 +1,9 @@
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
 import { drawTrialWatermark } from '../export/trialWatermark'
-import { renderScore } from '../components/TranscriptorMode/ScoreSheet'
+import { renderScorePage } from './scorePage'
 import { getBlackKeyWidth, getWhiteKeyBounds, isBlackKey, pitchToKeyX } from '../renderer/pianoMath'
 import { writeAudioBufferToWav } from '../export/wavWriter'
 import { buildScoreDocument } from './scoreModel'
-import { scoreFontData } from './scoreFontData'
 import { TRANSCRIPTION_SETTINGS } from './settings'
 import type { RecordedCameraTake, ResolvedMediaSegment } from './mediaStorage'
 import type { CapturedNote, TranscriptionSettings, WebcamOverlay } from './types'
@@ -174,16 +173,7 @@ export function audioTimelineFfmpegArgs(wav: string, mediaInputs: readonly Camer
 
 async function scoreImage(notes: readonly CapturedNote[], settings: TranscriptionSettings, page: number): Promise<HTMLImageElement> {
   const score = buildScoreDocument(notes, settings)
-  const host = document.createElement('div')
-  renderScore(host, { ...score, measures: score.measures.slice(page * 2, page * 2 + 2) }, PAPER.width, settings.chordNamesEnabled, { measuresPerSystem: 2 })
-  const svg = host.querySelector('svg')!
-  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-  style.textContent = `@font-face{font-family:Bravura;src:url(${scoreFontData})}`
-  svg.prepend(style)
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }))
-  const image = new Image()
-  try { image.src = url; await image.decode(); return image }
-  finally { URL.revokeObjectURL(url) }
+  return renderScorePage(score, page, PAPER.width, settings.chordNamesEnabled)
 }
 
 export function drawPerformanceFrame(context: CanvasRenderingContext2D, image: CanvasImageSource, notes: readonly CapturedNote[], settings: TranscriptionSettings, timeMs: number, pageProgress: number): void {

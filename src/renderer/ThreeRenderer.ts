@@ -660,6 +660,11 @@ export class ThreeRenderer implements VisualizerRenderer {
       this.applyNoteAppearance(nextState)
     }
 
+    if (nextState.visualizerSettings.angledNotes !== previousState.visualizerSettings.angledNotes) {
+      this.updateBloomCompositeUniforms()
+      this.renderScene()
+    }
+
     if (nextState.fallSpeed !== previousState.fallSpeed) {
       this.notesDirty = true
       this.renderFrame(this.currentTick)
@@ -4659,6 +4664,7 @@ roundedNoteEmissiveRadiance *= noteGlowStrength;
     this.bloomCompositePass = new ShaderPass({
       uniforms: {
         baseTexture: { value: null },
+        fieldAngle: { value: 0 },
         bloomClipY: { value: 0 },
         bloomClipFeather: { value: 0 },
         bloomDebugLineAlpha: { value: BLOOM_CLIP_DEBUG_LINE_ALPHA },
@@ -4676,6 +4682,7 @@ roundedNoteEmissiveRadiance *= noteGlowStrength;
       `,
       fragmentShader: `
         uniform sampler2D baseTexture;
+        uniform float fieldAngle;
         uniform float bloomClipY;
         uniform float bloomClipFeather;
         uniform float bloomDebugLineAlpha;
@@ -4686,8 +4693,20 @@ roundedNoteEmissiveRadiance *= noteGlowStrength;
         varying vec2 vUv;
 
         void main() {
-          vec4 baseColor = texture2D(baseTexture, vUv);
-          vec4 bloomColor = texture2D(bloomTexture, vUv);
+          // Project the note field around the strike line. The keyboard and
+          // hands retain their native dimensions and the impacts stay aligned.
+          vec2 sampleUv = vUv;
+          float depth = max(0.0, vUv.y - bloomClipY) / max(0.001, 1.0 - bloomClipY);
+          float scale = 1.0 - fieldAngle * depth;
+          sampleUv.x = 0.5 + (vUv.x - 0.5) / scale;
+          sampleUv.y = vUv.y - depth * fieldAngle * (1.0 - vUv.y) / scale;
+          vec4 baseColor = texture2D(baseTexture, sampleUv);
+          vec4 bloomColor = texture2D(bloomTexture, sampleUv);
+          if (fieldAngle > 0.0) {
+            float edge = smoothstep(0.49, 0.51, abs(sampleUv.x - 0.5));
+            baseColor.rgb *= 1.0 - edge;
+            bloomColor.rgb *= 1.0 - edge;
+          }
 
           if (bloomDebugView > 0.5) {
             gl_FragColor = vec4(bloomColor.rgb, 1.0);
@@ -4736,6 +4755,7 @@ roundedNoteEmissiveRadiance *= noteGlowStrength;
     }
 
     this.bloomCompositePass.uniforms.bloomTexture.value = this.bloomPass.renderTargetsHorizontal[0].texture
+    this.bloomCompositePass.uniforms.fieldAngle.value = getAppState().visualizerSettings.angledNotes ? 0.34 : 0
     this.bloomCompositePass.uniforms.bloomClipY.value = 1 - (this.getBloomClipTopDownY() / this.viewportHeight)
     this.bloomCompositePass.uniforms.bloomClipFeather.value = (
       BLOOM_CLIP_FEATHER_PIXELS * this.getLayoutScale()

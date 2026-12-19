@@ -1,5 +1,7 @@
 # Lumina Piano on macOS
 
+**Resume here** — [In the Pool and vertical video production](CONTENT-PLAN.md#next-session-on-mac). Run the setup below first on a new Mac.
+
 Use the repository root for the desktop app. Install Git and Node.js 22. Use a native terminal on Apple Silicon so Electron and FFmpeg match the Mac's architecture. Keep the folder on a local disk and leave room for video exports. Never copy node_modules or Windows builds between machines.
 
 ## First checkout

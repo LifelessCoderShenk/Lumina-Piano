@@ -19,6 +19,39 @@ async function elisePerformance() {
  return midi.toArray()
 }
 
+// Rejected draft. Verify the recording at 2:05 before replacing this passage (CONTENT-PLAN.md).
+// Reference: https://pianoletternotes.blogspot.com/2025/11/in-pool-by-kensuke-ushio-chainsaw-man.html
+function poolPerformance() {
+ const midi = new Midi()
+ const melody = midi.addTrack()
+ const bass = midi.addTrack()
+ const step = 0.168
+ const at = i => 0.12 + i * step
+ // Pairs are pitch and length in sixteenth notes.
+ const phrases = [
+  [[72,3],[71,1],[72,1],[71,1],[76,6],[76,3],[71,1],[72,1],[71,1],[76,4],[74,2]],
+  [[71,6],[77,6],[79,6],[74,4],[77,2]],
+  [[76,6],[76,6],[76,4],[74,2],[76,6]],
+  [[76,4],[77,2],[79,12],[76,2],[72,2],[71,2]],
+  [[77,2],[72,4],[69,2],[60,2],[67,2],[69,2],[60,2],[67,2],[76,2],[72,2],[71,2]],
+  [[77,2],[72,4],[69,2],[60,2],[67,2],[69,2],[60,2],[67,2],[76,2],[69,2],[72,2]],
+ ]
+ phrases.forEach((phrase,bar) => {
+  let tick = bar * 24
+  for(const [pitch,length] of phrase) {
+   melody.addNote({midi:pitch,time:at(tick),duration:step*length*0.92,velocity:0.67+(length>=4?0.12:0)})
+   tick += length
+  }
+  const root = [48,52,53,53,48,52][bar]
+  ;[root,root+7,root,root+7].forEach((pitch,i)=>bass.addNote({
+   midi:pitch,time:at(bar*24+i*6),duration:step*5.65,velocity:i%2?0.46:0.56,
+  }))
+ })
+ melody.addNote({midi:72,time:at(144),duration:1.55,velocity:0.7})
+ bass.addNote({midi:53,time:at(144),duration:1.55,velocity:0.5})
+ return midi.toArray()
+}
+
 function lessonMidi(lesson) {
  const midi = new Midi()
  const track = midi.addTrack()
@@ -63,14 +96,27 @@ button.onclick=async()=>{
  try {
   button.disabled=true
   const params = new URLSearchParams(location.search)
+  const clip = params.get('clip')
+  const jobs = import.meta.glob('./jobs/*.json', { import:'default' })
+  if (clip && !jobs['./jobs/'+clip+'.json']) throw new Error('Missing capture job: '+clip)
+  const job = clip ? await jobs['./jobs/'+clip+'.json']() : null
   const lesson = lessons[params.get('lesson')]
   const elise = params.get('playthrough') === 'elise'
-  const promo = elise || !!lesson || params.get('promo') === '1'
-  const look = lesson?.look ?? params.get('look') ?? (promo ? 'Ember' : null)
+  const pool = params.get('playthrough') === 'pool'
+  const study = params.get('study') === '1'
+  const promo = !!job || pool || elise || !!lesson || params.get('promo') === '1'
+  const look = job?.look ?? lesson?.look ?? params.get('look') ?? (promo ? 'Ember' : null)
   const hero = params.get('piece') === 'hero'
   const midiFile = hero || params.get('piece') === 'chopin'
    ? 'chopin-showcase-excerpt.mid' : 'lumina-miniature.mid'
-  await loadMidiBytes(elise ? await elisePerformance() : lesson ? lessonMidi(lesson) : new Uint8Array(await(await fetch('/website/public/media/'+midiFile)).arrayBuffer()))
+  async function asset(ext) {
+   const response = await fetch('/website/capture/jobs/'+clip+'.'+ext)
+   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error('Missing asset: '+clip+'.'+ext)
+   return response
+  }
+  const background = job?.background ? URL.createObjectURL(await (await asset('jpg')).blob()) : null
+  if (background) { const img=new Image(); img.src=background; await img.decode() }
+  await loadMidiBytes(job ? new Uint8Array(await (await asset('mid')).arrayBuffer()) : pool ? poolPerformance() : elise ? await elisePerformance() : lesson ? lessonMidi(lesson) : new Uint8Array(await(await fetch('/website/public/media/'+midiFile)).arrayBuffer()))
   const state=useAppStore.getState()
   state.batchUpdate(s=>{
    applyVisualStyle(s,BUILT_IN_VISUAL_STYLE_PRESETS.find(p=>p.name==='Aurora Glass').style)
@@ -104,17 +150,44 @@ button.onclick=async()=>{
    s.visualizerSettings={...s.visualizerSettings,aspectRatio:'16:9',resolution:'1080p',framerate:60}
    if (look) {
     applyVisualStyle(s, BUILT_IN_VISUAL_STYLE_PRESETS.find(p=>p.name===look).style)
+    if (pool) {
+     s.handVisualization={enabled:true,opacity:85}
+     s.noteLabelsOnKeys=false
+     s.noteLabelsOnNotes=false
+     s.noteStyle='glass'
+     s.noteGlow=94
+     s.lightingIntensity=78
+     Object.assign(s.particleSettings,{style:'spark',density:134,lifetime:165,speed:145,spread:88,glow:123})
+     const palette=['#4eaaff','#608fff','#7a90ff','#ad81ff','#ce94ff','#ff96ce','#64dbff','#51ffde','#52cfff','#55eaff','#639cff','#798cff']
+     s.createNoteColors={...s.createNoteColors,mode:'pitchClass',pitchClassColors:Object.fromEntries(
+       Array.from({length:12},(_,i)=>[i, palette[i]]))}
+    }
+    if (job) {
+     s.handVisualization={enabled:!!job.hands,opacity:85}
+     s.backgroundImage=background
+     s.noteLabelsOnKeys=!!job.keys
+     s.noteLabelsOnNotes=false
+     s.noteLabelFormat='name'
+     s.noteLabelSize=26
+    }
+    if (study) {
+     s.visualizerSettings.angledNotes=true
+     s.visualizerSettings.exportScore=true
+     s.handVisualization={enabled:true,opacity:86}
+    }
     if (elise) { s.noteLabelsOnKeys=false; s.particleSettings.density=82 }
     if (lesson) { s.noteLabelsOnKeys=true; s.noteLabelFormat='name'; s.noteLabelSize=26; s.particleSettings.density=70 }
     Object.assign(s.visualizerSettings,{aspectRatio:'9:16',fitPlayedKeys:true,pianoRoom:true,portraitBottomSpace:lesson ? 20 : promo ? 16 : 12})
+    if (job) Object.assign(s.visualizerSettings,{angledNotes:!!job.angle,exportScore:!!job.score})
    }
   })
   // Let React apply the generated-hand layout before taking the export snapshot.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  if (pool || study || job) await new Promise(resolve => setTimeout(resolve, 500))
   const engine=new ExportEngine()
   engine.onProgress(p=>{button.textContent=`Rendering ${Math.round(p.progress*100)}%`})
 
-  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true,...(promo ? {quality:elise ? 'high' : 'maximum'} : hero ? {range:{startSeconds:look ? 10 : 3,endSeconds:look ? 15 : 19}} : {})})
+  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true,...(job ? {quality:'high',range:job.range} : study ? {range:{startSeconds:0,endSeconds:9}} : promo ? {quality:elise ? 'high' : 'maximum'} : hero ? {range:{startSeconds:look ? 10 : 3,endSeconds:look ? 15 : 19}} : {})})
   button.textContent='Render complete'
  }catch(error){button.disabled=false;button.textContent=String(error)}
 }

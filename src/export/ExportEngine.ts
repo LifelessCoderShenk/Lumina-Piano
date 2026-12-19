@@ -263,13 +263,16 @@ export class ExportEngine {
 
     const target = new ArrayBufferTarget()
     const canvas = activeRenderer.getCanvas()
-    const output = cropX == null ? canvas : document.createElement('canvas')
-    if (cropX != null) {
+    const drawScore = state.visualizerSettings.exportScore
+      ? (await import('./scoreOverlay')).createScoreOverlay(state) : null
+    const composite = cropX != null || drawScore != null
+    const output = composite ? document.createElement('canvas') : canvas
+    if (composite) {
       output.width = settings.resolution.width
       output.height = settings.resolution.height
     }
-    const crop = cropX == null ? null : output.getContext('2d')
-    if (cropX != null && !crop) throw new Error('Portrait framing requires a canvas context')
+    const crop = composite ? output.getContext('2d') : null
+    if (composite && !crop) throw new Error('Video composition requires a canvas context')
     const composeTrialFrame = await requiresTrialWatermark() ? trialFrameComposer(output) : () => output
     const muxer = new Muxer({
       firstTimestampBehavior: 'offset',
@@ -325,6 +328,7 @@ export class ExportEngine {
           animationTimeSeconds: exportTimeline.startSeconds + frameTimeSeconds,
         })
         crop?.drawImage(canvas, -(cropX ?? 0), 0)
+        if (drawScore && crop) await drawScore(crop, tick)
         const videoFrame = new VideoFrame(composeTrialFrame(), {
           duration: frameDurationMicros,
           timestamp: timestampMicros,
