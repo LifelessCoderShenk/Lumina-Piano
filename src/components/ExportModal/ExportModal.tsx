@@ -139,7 +139,7 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
         }}
         outputPath={state.outputPath}
         startDisabled={startDisabled}
-      ><ExportFormatControl /><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
+      ><ExportFormatControl includeAudio={state.includeAudio} range={state.range} /><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
     )
   }, [
     setRange,

@@ -13,6 +13,7 @@ export interface ReactiveLight {
 }
 
 export interface ReactiveLightingLayout {
+  phrase?: number
   intensity: number
   keyboardHeight: number
   keyboardY: number
@@ -48,10 +49,11 @@ export class ReactiveLightingLayer {
       .slice(0, LIGHT_POOL_SIZE)
     this.group.visible = visibleLights.length > 0
     const whiteKeyWidth = getWhiteKeyWidth(layout.viewportWidth)
-    const width = Math.max(whiteKeyWidth * 7.2, layout.viewportWidth * 0.075)
+    const phrase = layout.phrase ?? 0
+    const width = Math.max(whiteKeyWidth * 7.2, layout.viewportWidth * 0.075) * (1 + phrase * 0.15)
     const height = Math.max(
       whiteKeyWidth * 4,
-      Math.min(layout.keyboardY * 0.54, layout.keyboardHeight * 1.8),
+      Math.min(layout.keyboardY * 0.54, layout.keyboardHeight * (1.8 + phrase * 1.25)),
     )
 
     for (let index = 0; index < this.lights.length; index += 1) {

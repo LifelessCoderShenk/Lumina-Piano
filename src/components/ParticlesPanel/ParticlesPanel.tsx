@@ -10,7 +10,7 @@ import { ControlSection } from '../shared/ControlSection'
 import styles from './ParticlesPanel.module.css'
 
 const PARTICLE_CONTROLS: Array<{
-  key: Exclude<keyof ParticleSettings, 'enabled' | 'style'>
+  key: Exclude<keyof ParticleSettings, 'enabled' | 'layered' | 'style' | 'customColor' | 'colorMode'>
   label: string
   min: number
   max: number
@@ -70,6 +70,11 @@ export function ParticlesPanel() {
         </div>
 
         <ControlSection title="Shape & color" description="Particle appearance">
+        <label>
+          <input type="checkbox" checked={particleSettings.layered ?? false}
+            onChange={(event) => setParticleSettings({ layered: event.target.checked })} />
+          Layered particles
+        </label>
         <div className={styles.styleControl} role="group" aria-label="Particle shape">
           {(['spark', 'wisp', 'ray'] as const).map((style) => (
             <button

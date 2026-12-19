@@ -23,7 +23,7 @@ type AppearanceSettings = Pick<
   VisualizerSettingsSlice,
   | 'backgroundColor' | 'backgroundImage' | 'backgroundImageTreatment' | 'backgroundStyle' | 'colorMode' | 'fallSpeed' | 'gradientBottomColorLeft' | 'gradientBottomColorLeftBlack'
   | 'gradientBottomColorRight' | 'gradientBottomColorRightBlack' | 'gradientTopColor' | 'laneOpacity'
-  | 'keyboardSaber' | 'leftHandColor' | 'lightingIntensity' | 'noteGradientDirection' | 'noteLabelColor' | 'noteLabelFormat'
+  | 'keyboardSaber' | 'leftHandColor' | 'musicalLighting' | 'lightingIntensity' | 'noteGradientDirection' | 'noteLabelColor' | 'noteLabelFormat'
   | 'noteGlow' | 'noteLabelSize' | 'noteLabelsOnKeys' | 'noteLabelsOnNotes' | 'noteOpacity' | 'noteStyle' | 'noteWidth' | 'pitchClassColors'
   | 'rightHandColor' | 'scoreOverlayOpacity' | 'scoreOverlaySize' | 'splitPitch' | 'velocityHighColor' | 'velocityLowColor'
 >
@@ -58,7 +58,7 @@ export interface LuminaProjectDocument {
 const APPEARANCE_KEYS: readonly (keyof AppearanceSettings)[] = [
   'backgroundColor', 'backgroundImage', 'backgroundImageTreatment', 'backgroundStyle', 'colorMode', 'fallSpeed', 'gradientBottomColorLeft', 'gradientBottomColorLeftBlack',
   'gradientBottomColorRight', 'gradientBottomColorRightBlack', 'gradientTopColor', 'laneOpacity',
-  'keyboardSaber', 'leftHandColor', 'lightingIntensity', 'noteGradientDirection', 'noteLabelColor', 'noteLabelFormat', 'noteLabelSize',
+  'keyboardSaber', 'leftHandColor', 'musicalLighting', 'lightingIntensity', 'noteGradientDirection', 'noteLabelColor', 'noteLabelFormat', 'noteLabelSize',
   'noteGlow', 'noteLabelsOnKeys', 'noteLabelsOnNotes', 'noteOpacity', 'noteStyle', 'noteWidth', 'pitchClassColors', 'rightHandColor',
   'scoreOverlayOpacity', 'scoreOverlaySize', 'splitPitch', 'velocityHighColor', 'velocityLowColor',
 ]
@@ -161,6 +161,7 @@ export async function applyLuminaProjectDocument(document: LuminaProjectDocument
     state.backgroundStyle = workspace.appearance.backgroundStyle ?? 'flat'
     state.fallSpeed = workspace.appearance.fallSpeed ?? 100
     state.keyboardSaber = workspace.appearance.keyboardSaber ?? false
+    state.musicalLighting = workspace.appearance.musicalLighting ?? false
     state.lightingIntensity = workspace.appearance.lightingIntensity ?? 100
     state.noteGlow = workspace.appearance.noteGlow ?? 100
     state.noteOpacity = workspace.appearance.noteOpacity ?? 100

@@ -13,7 +13,7 @@ type AppearanceSettings = Pick<
   VisualizerSettingsSlice,
   | 'backgroundColor' | 'backgroundStyle' | 'colorMode' | 'fallSpeed' | 'gradientBottomColorLeft' | 'gradientBottomColorLeftBlack'
   | 'gradientBottomColorRight' | 'gradientBottomColorRightBlack' | 'gradientTopColor' | 'laneOpacity'
-  | 'keyboardSaber' | 'leftHandColor' | 'lightingIntensity' | 'noteGradientDirection' | 'noteLabelColor' | 'noteLabelFormat'
+  | 'keyboardSaber' | 'leftHandColor' | 'musicalLighting' | 'lightingIntensity' | 'noteGradientDirection' | 'noteLabelColor' | 'noteLabelFormat'
   | 'noteGlow' | 'noteLabelSize' | 'noteLabelsOnKeys' | 'noteLabelsOnNotes' | 'noteOpacity' | 'noteStyle' | 'noteWidth' | 'pitchClassColors'
   | 'rightHandColor' | 'scoreOverlayOpacity' | 'scoreOverlaySize' | 'splitPitch' | 'velocityHighColor' | 'velocityLowColor'
 >
@@ -35,7 +35,7 @@ export interface VisualStylePreset {
 const APPEARANCE_KEYS: readonly (keyof AppearanceSettings)[] = [
   'backgroundColor', 'backgroundStyle', 'colorMode', 'fallSpeed', 'gradientBottomColorLeft', 'gradientBottomColorLeftBlack',
   'gradientBottomColorRight', 'gradientBottomColorRightBlack', 'gradientTopColor', 'laneOpacity',
-  'keyboardSaber', 'leftHandColor', 'lightingIntensity', 'noteGradientDirection', 'noteLabelColor', 'noteLabelFormat', 'noteLabelSize',
+  'keyboardSaber', 'leftHandColor', 'musicalLighting', 'lightingIntensity', 'noteGradientDirection', 'noteLabelColor', 'noteLabelFormat', 'noteLabelSize',
   'noteGlow', 'noteLabelsOnKeys', 'noteLabelsOnNotes', 'noteOpacity', 'noteStyle', 'noteWidth', 'pitchClassColors', 'rightHandColor',
   'scoreOverlayOpacity', 'scoreOverlaySize', 'splitPitch', 'velocityHighColor', 'velocityLowColor',
 ]
@@ -91,7 +91,52 @@ export const BUILT_IN_VISUAL_STYLE_PRESETS: readonly VisualStylePreset[] = [
       style: 'wisp',
     },
   }),
+  cinematic('Liquid Glass', 'glass', 'flat', 'wisp', {
+    mode: 'pitchClass', pitchClassColors: {
+      0: '#347bff', 1: '#3a94ff', 2: '#30bfff', 3: '#1de0ff', 4: '#18efdb', 5: '#2ccdef',
+      6: '#309dff', 7: '#525bff', 8: '#4672ff', 9: '#399dff', 10: '#35ccff', 11: '#44f5ec',
+    },
+  }),
+  cinematic('Ember', 'gem', 'flat', 'spark', {
+    mode: 'velocity', velocityLowColor: '#ff6426', velocityHighColor: '#ffda80',
+  }),
+  cinematic('Celestial', 'outline', 'aurora', 'spark', {
+    mode: 'velocity', velocityLowColor: '#426aff', velocityHighColor: '#9edaff',
+  }),
+  cinematic('Pearl', 'pearl', 'flat', 'spark', {
+    mode: 'pitchClass', pitchClassColors: {
+      0: '#ffb486', 1: '#ffcfa1', 2: '#ffe2b7', 3: '#ffc599', 4: '#ffa5ac', 5: '#ee91d3',
+      6: '#d298ff', 7: '#ac93ff', 8: '#bda6ff', 9: '#edabdf', 10: '#ffabb8', 11: '#ffbb99',
+    },
+  }),
+  cinematic('Aurora', 'crystal', 'aurora', 'wisp', {
+    mode: 'pitchClass', pitchClassColors: auroraPitchClassColors,
+  }),
 ]
+
+function cinematic(
+  name: string, noteStyle: AppearanceSettings['noteStyle'],
+  backgroundStyle: AppearanceSettings['backgroundStyle'],
+  style: ParticleSettings['style'], createNoteColors: Partial<CreateNoteColors>,
+) {
+  const glass = noteStyle === 'glass'
+  const pearl = noteStyle === 'pearl'
+  const aurora = noteStyle === 'crystal'
+  return createBuiltInVisualStylePreset('builtin-' + name.toLowerCase().replaceAll(' ', '-'), name, {
+    appearance: {
+      noteStyle, backgroundStyle, backgroundColor: '#030409', laneOpacity: 0,
+      noteGlow: pearl ? 74 : glass ? 78 : 86,
+      musicalLighting: true,
+      lightingIntensity: aurora ? 40 : pearl || glass ? 68 : 62,
+      noteLabelsOnKeys: false, noteLabelsOnNotes: false,
+    },
+    createNoteColors,
+    particleSettings: {
+      enabled: true, layered: true, style, density: aurora ? 77 : glass ? 95 : 115, glow: aurora ? 85 : glass ? 99 : 120,
+      lifetime: pearl ? 178 : 145, speed: glass ? 160 : 130, spread: pearl ? 98 : 72, size: pearl ? 76 : 88,
+    },
+  })
+}
 
 export function captureVisualStyle(state: AppState): VisualStyle {
   const appearance = {} as AppearanceSettings
@@ -112,6 +157,7 @@ export function applyVisualStyle(state: AppState, style: VisualStyle): void {
   state.backgroundStyle = style.appearance.backgroundStyle ?? 'flat'
   state.fallSpeed = style.appearance.fallSpeed ?? 100
   state.keyboardSaber = style.appearance.keyboardSaber ?? false
+  state.musicalLighting = style.appearance.musicalLighting ?? false
   state.lightingIntensity = style.appearance.lightingIntensity ?? 100
   state.noteGlow = style.appearance.noteGlow ?? 100
   state.noteOpacity = style.appearance.noteOpacity ?? 100

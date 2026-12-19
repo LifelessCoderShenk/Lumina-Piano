@@ -53,6 +53,7 @@ const visualizerSelector = (state: AppState) => ({
   gradientTopColor: state.gradientTopColor,
   laneOpacity: state.laneOpacity,
   leftHandColor: state.leftHandColor,
+  musicalLighting: state.musicalLighting,
   lightingIntensity: state.lightingIntensity,
   noteGradientDirection: state.noteGradientDirection,
   noteStyle: state.noteStyle,

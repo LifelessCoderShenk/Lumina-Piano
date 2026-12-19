@@ -179,3 +179,34 @@
   height: 16px;
   display: block;
 }
+
+.portraitGuide {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  margin: 8px 0;
+  background: #191c24;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.portraitGuide svg {
+  width: 90px;
+  flex: none;
+  background: #07090e;
+  border: 1px solid #39404e;
+  border-radius: 5px;
+}
+
+.portraitGuide label {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.portraitGuide input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #74caff;
+}

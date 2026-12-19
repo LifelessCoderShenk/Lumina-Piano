@@ -1,8 +1,10 @@
 import { useAppStore } from '../../store/store'
 import type { VisualizerSettings } from '../../store/types'
+import { PortraitGuide } from './PortraitGuide'
+import type { ExportSettings } from '../../export/types'
 import styles from './ExportSettings.module.css'
 
-export function ExportFormatControl() {
+export function ExportFormatControl({ range, includeAudio }: { range?: ExportSettings['range']; includeAudio: boolean }) {
   const settings = useAppStore((state) => state.visualizerSettings)
   const update = useAppStore((state) => state.setVisualizerSettings)
   return <details className={styles.section}>
@@ -22,5 +24,21 @@ export function ExportFormatControl() {
         <option value="fit">Fit</option><option value="16:9">Landscape · 16:9</option><option value="9:16">Portrait · 9:16</option><option value="1:1">Square · 1:1</option><option value="4:3">Classic · 4:3</option>
       </select>
     </label>
+    {settings.aspectRatio === '9:16' && <label className={styles.switchRow}>Fit played keys
+      <input type="checkbox" checked={!!settings.fitPlayedKeys} onChange={event => update({ fitPlayedKeys: event.target.checked })} />
+    </label>}
+    {settings.aspectRatio === '9:16' && settings.fitPlayedKeys && <PortraitGuide range={range} />}
+    {includeAudio && <>
+    <label className={styles.switchRow}>Piano room sound
+      <input type="checkbox" checked={!!settings.pianoRoom} onChange={event => update({ pianoRoom: event.target.checked })} />
+    </label>
+    {settings.pianoRoom && <label className={styles.switchRow}>
+      Room mix
+      <input type="range" min="0" max="100" value={settings.pianoRoomAmount ?? 35}
+        onChange={event => update({ pianoRoomAmount: Number(event.target.value) })} />
+      <output>{settings.pianoRoomAmount ?? 35}%</output>
+    </label>}
+    {settings.pianoRoom && !range && <p className={styles.formatSummary}>Includes 1.5 seconds for the final chord to fade.</p>}
+    </>}
   </details>
 }

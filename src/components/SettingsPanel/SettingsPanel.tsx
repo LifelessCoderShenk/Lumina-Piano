@@ -26,7 +26,7 @@ const headerTextStyle = {
 const ASPECT_RATIO_OPTIONS: VisualizerSettings['aspectRatio'][] = ['fit', '16:9', '9:16', '1:1', '4:3']
 const RESOLUTION_OPTIONS: VisualizerSettings['resolution'][] = ['720p', '1080p', '4K']
 const FRAMERATE_OPTIONS: VisualizerSettings['framerate'][] = [30, 60]
-const NOTE_STYLE_OPTIONS = ['solid', 'gradient', 'saber', 'outline', 'crystal', 'gem'] as const
+const NOTE_STYLE_OPTIONS = ['solid', 'gradient', 'saber', 'outline', 'crystal', 'gem', 'glass', 'pearl'] as const
 const BACKGROUND_STYLE_OPTIONS = ['flat', 'studio', 'aurora', 'stage'] as const
 const MAX_BACKGROUND_IMAGE_BYTES = 12 * 1024 * 1024
 
@@ -51,6 +51,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
   const noteWidth = useAppStore((state) => state.noteWidth)
   const noteOpacity = useAppStore((state) => state.noteOpacity)
   const noteGlow = useAppStore((state) => state.noteGlow)
+  const musicalLighting = useAppStore((state) => state.musicalLighting)
+  const setMusicalLighting = useAppStore((state) => state.setMusicalLighting)
   const lightingIntensity = useAppStore((state) => state.lightingIntensity)
   const keyboardSaber = useAppStore((state) => state.keyboardSaber)
   const handVisualization = useAppStore((state) => state.handVisualization)
@@ -100,7 +102,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             onChange={(event) => setNoteStyle(event.target.value as typeof noteStyle)}>
             {NOTE_STYLE_OPTIONS.map((style) => (
               <option key={style} value={style}>
-                {{ solid: 'Flat', gradient: 'Sculpted', saber: 'Saber', outline: 'Outline', crystal: 'Crystal', gem: 'Gem' }[style]}
+                {{ solid: 'Flat', gradient: 'Sculpted', saber: 'Saber', outline: 'Outline', crystal: 'Crystal', gem: 'Gem', glass: 'Liquid Glass', pearl: 'Pearl' }[style]}
               </option>
             ))}
           </select>
@@ -307,6 +309,11 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         )}
       </ControlSection>
       <ControlSection title="Lighting">
+        <label className={styles.toggleControl}>
+          <input type="checkbox" checked={musicalLighting}
+            onChange={(event) => setMusicalLighting(event.target.checked)} />
+          <span>Follow musical dynamics</span>
+        </label>
         <label className={styles.rangeControl}>
           <span>Lighting</span>
           <input

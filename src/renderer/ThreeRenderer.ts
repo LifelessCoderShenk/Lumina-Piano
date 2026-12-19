@@ -36,6 +36,7 @@ import { getAppState, subscribeToStore, useAppStore } from '../store/store'
 import { tickToSeconds } from '../tempo/tempoMap'
 import { hexToPixi, resolveCreateModeNoteColor } from './colorUtils'
 import { AnatomicalHandsLayer } from './AnatomicalHandsLayer'
+import { MusicalLighting } from './musicalLighting'
 import { ReactiveLightingLayer } from './ReactiveLightingLayer'
 import {
   BLACK_KEY_ACTIVE_ALPHA,
@@ -449,6 +450,7 @@ interface BackgroundUniforms {
   backgroundImageSize: { value: Vector2 }
   backgroundImageVignette: { value: number }
   backgroundStyle: { value: number }
+  musicalEnergy: SharedFloatUniform
   backgroundTime: SharedFloatUniform
 }
 
@@ -668,7 +670,7 @@ export class ThreeRenderer implements VisualizerRenderer {
       this.renderFrame(this.currentTick)
     }
 
-    if (nextState.lightingIntensity !== previousState.lightingIntensity) {
+    if (nextState.lightingIntensity !== previousState.lightingIntensity || nextState.musicalLighting !== previousState.musicalLighting) {
       this.updateReactiveLighting(nextState)
       this.renderScene()
     }
@@ -923,6 +925,7 @@ export class ThreeRenderer implements VisualizerRenderer {
     }
 
     this.shouldRestoreAnimationLoopAfterOfflineRender = this.animationLoopAttached
+    this.dynamics.reset()
     this.isOfflineRendering = true
     this.lastOfflineBurstDetectionTick = Number.NaN
     this.lastOfflineWaveAnimationTimeSeconds = Number.NaN
@@ -939,6 +942,7 @@ export class ThreeRenderer implements VisualizerRenderer {
       return
     }
 
+    this.dynamics.reset()
     this.isOfflineRendering = false
     this.lastOfflineBurstDetectionTick = Number.NaN
     this.lastOfflineWaveAnimationTimeSeconds = Number.NaN
@@ -1141,8 +1145,30 @@ export class ThreeRenderer implements VisualizerRenderer {
     if (this.isOfflineRendering) layer.assertAvailable()
   }
 
+  private readonly dynamics = new MusicalLighting()
+
   private updateReactiveLighting(state = getAppState()): void {
     const layer = this.reactiveLightingLayer
+    const time = this.noteMaterialTimeSeconds
+    const follow = state.musicalLighting && state.lightingIntensity > 0 && !this.guideOnly && !this.keyboardOnly
+    if (follow) {
+      let held = 0
+      let attack = 0
+      for (const [pitch, key] of this.keyHighlightStates) {
+        const hit = this.impactReflectionStates.get(pitch)
+        const age = hit ? time - hit.startTimeSeconds : Number.NaN
+        const velocity = hit && age >= 0 ? hit.velocity / 127 : 0.6
+        held += (velocity * key.currentStrength) ** 2
+        if (age >= 0 && age < 0.32) attack += velocity ** 2 * (1 - age / 0.32) ** 2
+      }
+      this.dynamics.update(time, held, attack)
+    } else {
+      this.dynamics.reset()
+    }
+    const { phrase, accent } = this.dynamics
+    if (this.backgroundUniforms) {
+      this.backgroundUniforms.musicalEnergy.value = phrase * Math.min(1, state.lightingIntensity / 100)
+    }
     if (layer == null || this.guideOnly || this.keyboardOnly || state.lightingIntensity <= 0) {
       layer?.hide()
       return
@@ -1158,7 +1184,8 @@ export class ThreeRenderer implements VisualizerRenderer {
         strength: highlight.currentStrength * this.keyboardOpacity,
       })),
       {
-        intensity: state.lightingIntensity / 100,
+        phrase,
+        intensity: state.lightingIntensity / 100 * (follow ? 0.58 + phrase * 0.44 + accent * 0.46 : 1),
         keyboardHeight,
         keyboardY,
         viewportHeight: this.viewportHeight,
@@ -1275,6 +1302,7 @@ export class ThreeRenderer implements VisualizerRenderer {
       backgroundImageSize: { value: new Vector2(1, 1) },
       backgroundImageVignette: { value: state.backgroundImageTreatment.vignette / 100 },
       backgroundStyle: { value: backgroundStyleMode(state.backgroundStyle) },
+      musicalEnergy: { value: 0 },
       backgroundTime: this.sharedNoteMaterialTimeUniform,
     }
     const material = new ShaderMaterial({
@@ -1300,6 +1328,7 @@ uniform float backgroundImageSaturation;
 uniform vec2 backgroundImageSize;
 uniform float backgroundImageVignette;
 uniform float backgroundStyle;
+uniform float musicalEnergy;
 uniform float backgroundTime;
 varying vec2 vBackgroundUv;
 
@@ -1379,6 +1408,7 @@ void main() {
     color = imageColor;
   }
 
+  color *= 1.0 + musicalEnergy * 0.48 * (1.0 - uv.y);
   gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
 }`,
     })
@@ -2871,7 +2901,12 @@ void main() {
       const alphaBase = lerp(PARTICLE_MIN_ALPHA, PARTICLE_MAX_ALPHA, intensity)
       const brightnessBase = lerp(PARTICLE_MIN_BRIGHTNESS, PARTICLE_MAX_BRIGHTNESS, intensity) * (settings.glow / 100)
       const particleSeed = createDeterministicSeed(indexedNote.note.id, burstSeed, particleIndex)
+      // Seeded layers share the burst budget, even on dense chords.
+      const band = settings.layered ? randomFromSeed(particleSeed, 19) : 0.5
+      const dust = band < 0.4
+      const flare = band > 0.9
       const speed = applyVarianceFromSeed(speedBase, PARTICLE_SPEED_VARIANCE, particleSeed, 1)
+        * (dust ? 0.58 : flare ? 1.42 : 1)
       const upwardRatio = lerp(
         PARTICLE_MIN_UPWARD_RATIO,
         PARTICLE_MAX_UPWARD_RATIO,
@@ -2897,14 +2932,14 @@ void main() {
       particleSystem.velocities[positionOffset + 1] = velocityY
       particleSystem.velocities[positionOffset + 2] = 0
       particleSystem.ages[slot] = 0
-      particleSystem.lifetimes[slot] = applyVarianceFromSeed(lifetimeBase, PARTICLE_LIFETIME_VARIANCE, particleSeed, 5)
+      particleSystem.lifetimes[slot] = applyVarianceFromSeed(lifetimeBase * (dust ? 1.65 : flare ? 0.68 : 1), PARTICLE_LIFETIME_VARIANCE, particleSeed, 5)
       particleSystem.baseSizes[slot] = Math.max(
         1,
-        applyVarianceFromSeed(sizeBase, PARTICLE_SIZE_VARIANCE, particleSeed, 6),
+        applyVarianceFromSeed(sizeBase * (dust ? 0.6 : flare ? 1.55 : 1), PARTICLE_SIZE_VARIANCE, particleSeed, 6),
       )
       particleSystem.sizes[slot] = particleSystem.baseSizes[slot]
       particleSystem.baseAlphas[slot] = clamp(
-        applyVarianceFromSeed(alphaBase, PARTICLE_ALPHA_VARIANCE, particleSeed, 7),
+        applyVarianceFromSeed(alphaBase * (dust ? 0.58 : 1), PARTICLE_ALPHA_VARIANCE, particleSeed, 7),
         0.08,
         1.2,
       )
@@ -2954,6 +2989,10 @@ void main() {
       IMPACT_REFLECTION_PEAK_STRENGTH_MAX,
       intensity,
     )
+    if (getAppState().particleSettings.layered) {
+      impactReflection.durationSeconds *= 1.35
+      impactReflection.peakStrength *= 0.8 + intensity * 0.45
+    }
     impactReflection.currentStrength = impactReflection.peakStrength
     impactReflection.uniforms.reflectionProgress.value = 0
     this.applyImpactReflectionState(impactReflection)
@@ -3965,7 +4004,10 @@ vec2 roundedRectHalfSize = roundedRectSize * 0.5;
 vec2 roundedRectPoint = (vRoundedRectUv - 0.5) * roundedRectSize;
 float roundedRectDistance = roundedRectSignedDistance(roundedRectPoint, roundedRectHalfSize, roundedRectRadius);
 float roundedRectEdge = max(fwidth(roundedRectDistance), 0.65);
-float roundedRectMask = 1.0 - smoothstep(0.0, roundedRectEdge, roundedRectDistance);
+// The quad stops at distance zero on straight edges. Filter inside it
+// so a moving HDR rim fades across pixels before rasterization clips it.
+float movingEdgeWidth = 1.5 * abs(dFdy(roundedRectDistance));
+float roundedRectMask = 1.0 - smoothstep(-movingEdgeWidth, roundedRectEdge, roundedRectDistance);
 if (roundedRectMask <= 0.0) {
   discard;
 }
@@ -4097,6 +4139,28 @@ noteFaceColor = noteStyleMode > 1.5 && noteStyleMode < 2.5 ? noteSaberColor : no
 noteFaceColor = noteStyleMode > 2.5 && noteStyleMode < 3.5 ? noteOutlineColor : noteFaceColor;
 noteFaceColor = noteStyleMode > 3.5 && noteStyleMode < 4.5 ? noteCrystalColor : noteFaceColor;
 noteFaceColor = noteStyleMode > 4.5 ? noteGemColor : noteFaceColor;
+// Bend the reflection with the same continuous flow as the note interior.
+vec3 materialLight = vec3(0.0);
+if (noteStyleMode > 5.5) {
+  float bend = 0.23 * noteShimmerField + 0.32 * (noteFlowCloud - 0.5);
+  float across = vRoundedRectUv.x - 0.38 - bend;
+  float sheen = exp(-across * across * 24.0);
+  float pool = smoothstep(0.28, 0.74, noteFlowDensity);
+  if (noteStyleMode > 6.5) {
+    // Cool curved shadows give way to a warm satin highlight.
+    vec3 nacre = mix(vec3(0.30, 0.21, 0.68), vec3(1.0, 0.51, 0.35), pool);
+    nacre = mix(nacre, noteHaloDiffuseColor, 0.34);
+    vec3 ivory = vec3(1.0, 0.91, 0.75);
+    noteFaceColor = mix(nacre * 0.65, ivory, sheen * 0.85);
+    materialLight = nacre * (0.25 + noteEdgeMix * 1.03) + ivory * (0.58 * sheen + 0.32 * noteLeadingEdge);
+  } else {
+    // Keep a deep translucent center between the cyan rim and curved glint.
+    vec3 water = mix(noteCoreDiffuseColor, vec3(0.02, 0.82, 1.0), 0.32 * pool);
+    noteFaceColor = water * (0.09 + 0.37 * pool) + noteHaloDiffuseColor * noteEdgeMix;
+    materialLight = water * (0.08 + 1.24 * noteEdgeMix)
+      + vec3(0.43, 0.94, 1.0) * (0.36 * sheen * sheen + 0.48 * noteSwirlBrightField);
+  }
+}
 diffuseColor.rgb = noteFaceColor;
 diffuseColor.a *= noteStyleMode > 2.5 && noteStyleMode < 3.5 ? mix(0.08, 1.0, noteOutlineMask) : 1.0;
 diffuseColor.a *= noteStyleMode > 3.5 && noteStyleMode < 4.5 ? 0.88 : 1.0;
@@ -4148,6 +4212,7 @@ roundedNoteEmissiveRadiance = noteStyleMode > 4.5
     + noteSwirlBrightColor * noteGemCenterRidge * 0.38
   )
   : roundedNoteEmissiveRadiance;
+if (noteStyleMode > 5.5) roundedNoteEmissiveRadiance = materialLight;
 float noteContactGlowStrength = noteStyleMode < 0.5
   ? 0.08
   : (noteStyleMode > 2.5 && noteStyleMode < 3.5 ? 0.42 : 0.68);
@@ -4156,14 +4221,14 @@ roundedNoteEmissiveRadiance += noteHaloEmissiveColor
   * noteContactGlowStrength
   * noteHaloEmissiveStrength;
 roundedNoteEmissiveRadiance *= noteGlowStrength;
-roundedNoteEmissiveRadiance *= roundedRectMask;`,
+// Material alpha already applies the edge coverage to emitted light.`,
         )
         .replace(
           'vec3 totalEmissiveRadiance = emissive;',
           'vec3 totalEmissiveRadiance = roundedNoteEmissiveRadiance;',
         )
     }
-    material.customProgramCacheKey = () => 'rounded-note-pill-v17'
+    material.customProgramCacheKey = () => 'rounded-note-pill-v20'
     return material
   }
 
@@ -4285,6 +4350,7 @@ roundedNoteEmissiveRadiance *= roundedRectMask;`,
   }
 
   private resetSimulatedAnimationState(animationTimeSeconds: number): void {
+    this.dynamics.reset()
     for (const state of this.keyHighlightStates.values()) {
       state.currentStrength = 0
       state.fromStrength = 0
@@ -4310,7 +4376,7 @@ roundedNoteEmissiveRadiance *= roundedRectMask;`,
 
     for (const impactReflection of this.impactReflectionStates.values()) {
       impactReflection.currentStrength = 0
-      impactReflection.startTimeSeconds = animationTimeSeconds
+      impactReflection.startTimeSeconds = Number.NaN
       impactReflection.uniforms.reflectionProgress.value = 1
       this.applyImpactReflectionState(impactReflection)
     }
@@ -4419,7 +4485,7 @@ roundedNoteEmissiveRadiance *= roundedRectMask;`,
 
     this.updateReactiveLighting()
 
-    return hasAnimatingHighlights
+    return hasAnimatingHighlights || this.dynamics.phrase > 0.001 || this.dynamics.accent > 0.001
   }
 
   private applyImpactReflections(currentTimeSeconds = this.noteMaterialTimeSeconds): boolean {
@@ -5332,6 +5398,8 @@ function noteStyleMode(style: AppState['noteStyle']): number {
   if (style === 'crystal') {
     return 4
   }
+  if (style === 'glass') return 6
+  if (style === 'pearl') return 7
   if (style === 'gem') {
     return 5
   }

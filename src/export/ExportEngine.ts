@@ -1,4 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
+import { HAND_KEYBOARD_ASPECT_RATIO } from '../renderer/layoutConstants'
+import { addPianoRoom, portraitFrame, portraitInset } from './performance'
 import { requiresTrialWatermark, trialFrameComposer } from './trialWatermark'
 
 import { mkdirExportDir, rmExportDir } from './exportFileSystem'
@@ -27,7 +29,7 @@ const MAX_VP9_VIDEO_BITRATE = 120_000_000
 const VP9_BITS_PER_PIXEL_PER_FRAME = 0.28
 const AUDIO_PROGRESS_STEPS_PER_SECOND = 10
 const EXPORT_LEAD_IN_SECONDS = 0
-const EXPORT_TAIL_SECONDS = 0
+const ROOM_TAIL_SECONDS = 1.5
 const EXPORT_POSTPROCESS_SCALE = 2
 const EXPORT_POSTPROCESS_MAX_WIDTH = 3840
 const EXPORT_POSTPROCESS_MAX_HEIGHT = 2160
@@ -95,7 +97,15 @@ export class ExportEngine {
     assertWebCodecsAvailable()
 
     const jobSettings = validateSettings(settings, state.visualizerSettings)
-    const exportTimeline = createExportTimeline(state.projectData.totalTicks, state.precomputedTempoMap, settings.range)
+    const exportTimeline = createExportTimeline(
+      state.projectData.totalTicks, state.precomputedTempoMap, settings.range,
+      jobSettings.includeAudio && state.visualizerSettings.pianoRoom,
+    )
+    const framing = jobSettings.aspectRatio === '9:16' && state.visualizerSettings.fitPlayedKeys
+      ? portraitFrame(state, secondsToTick(exportTimeline.startSeconds, state.precomputedTempoMap),
+        secondsToTick(exportTimeline.startSeconds + exportTimeline.songDurationSeconds, state.precomputedTempoMap),
+        jobSettings.resolution.width)
+      : null
     const totalFrames = getTotalFrames(jobSettings.fps, exportTimeline.totalDurationSeconds)
     const store = getAppState()
     const previousPlayback = {
@@ -126,7 +136,11 @@ export class ExportEngine {
         postprocessScale: getExportPostprocessScale(jobSettings.resolution),
         ...(liveLayoutContext == null ? {} : { layoutContext: liveLayoutContext }),
       }
-      activeRenderer.resize(jobSettings.resolution.width, jobSettings.resolution.height, exportResizeOptions)
+      const renderWidth = framing?.sourceWidth ?? jobSettings.resolution.width
+      activeRenderer.resize(renderWidth, jobSettings.resolution.height, framing ? {
+        ...exportResizeOptions,
+        layoutContext: { ...liveLayoutContext, keyboardHeightRatio: liveLayoutContext?.keyboardHeightRatio ?? 0.22, keyboardAspectRatio: HAND_KEYBOARD_ASPECT_RATIO, keyboardBottomInsetRatio: portraitInset(state.visualizerSettings.portraitBottomSpace) },
+      } : exportResizeOptions)
       cameraSystem.setViewportSize(jobSettings.resolution.width, jobSettings.resolution.height)
       await delay(50)
 
@@ -135,6 +149,7 @@ export class ExportEngine {
         totalFrames,
         exportTimeline,
         activeRenderer,
+        framing?.offset,
         (framesRendered, total, remaining) => {
           this.emitProgress({
             estimatedSecondsRemaining: remaining,
@@ -235,6 +250,7 @@ export class ExportEngine {
     totalFrames: number,
     exportTimeline: ExportTimeline,
     activeRenderer: VisualizerRenderer,
+    cropX: number | undefined,
     onVideoProgress: ProgressCallback,
   ): Promise<ArrayBuffer> {
     const state = getAppState()
@@ -247,7 +263,14 @@ export class ExportEngine {
 
     const target = new ArrayBufferTarget()
     const canvas = activeRenderer.getCanvas()
-    const composeTrialFrame = await requiresTrialWatermark() ? trialFrameComposer(canvas) : () => canvas
+    const output = cropX == null ? canvas : document.createElement('canvas')
+    if (cropX != null) {
+      output.width = settings.resolution.width
+      output.height = settings.resolution.height
+    }
+    const crop = cropX == null ? null : output.getContext('2d')
+    if (cropX != null && !crop) throw new Error('Portrait framing requires a canvas context')
+    const composeTrialFrame = await requiresTrialWatermark() ? trialFrameComposer(output) : () => output
     const muxer = new Muxer({
       firstTimestampBehavior: 'offset',
       target,
@@ -301,6 +324,7 @@ export class ExportEngine {
         activeRenderer.renderFrame(tick, {
           animationTimeSeconds: exportTimeline.startSeconds + frameTimeSeconds,
         })
+        crop?.drawImage(canvas, -(cropX ?? 0), 0)
         const videoFrame = new VideoFrame(composeTrialFrame(), {
           duration: frameDurationMicros,
           timestamp: timestampMicros,
@@ -391,6 +415,9 @@ export class ExportEngine {
       // Render from the beginning before slicing so pedal and ringing notes retain
       // their natural attack and decay when the passage begins mid-note.
       const startSample = Math.round(exportTimeline.startSeconds * audioBuffer.sampleRate)
+      if (state.visualizerSettings.pianoRoom) {
+        addPianoRoom(audioBuffer, startSample, state.visualizerSettings.pianoRoomAmount)
+      }
       const passage = startSample === 0 ? audioBuffer : new AudioBuffer({
         numberOfChannels: audioBuffer.numberOfChannels,
         sampleRate: audioBuffer.sampleRate,
@@ -608,6 +635,7 @@ export function createExportTimeline(
   totalTicks: number,
   tempoMap: NonNullable<AppState['precomputedTempoMap']>,
   range?: ExportSettings['range'],
+  room = false,
 ): ExportTimeline {
   const fullDuration = tickToSeconds(totalTicks, tempoMap)
   const startSeconds = range?.startSeconds ?? 0
@@ -615,14 +643,15 @@ export function createExportTimeline(
   if (!Number.isFinite(startSeconds) || !Number.isFinite(endSeconds) || startSeconds < 0 || endSeconds <= startSeconds || endSeconds > fullDuration + 0.001) {
     throw new ExportError('Choose a passage with an end after its start, within the piece.', 'INVALID_SETTINGS')
   }
+  const tailSeconds = room && !range ? ROOM_TAIL_SECONDS : 0
   const songDurationSeconds = Math.min(endSeconds, fullDuration) - startSeconds
 
   return {
     startSeconds,
     leadInSeconds: EXPORT_LEAD_IN_SECONDS,
     songDurationSeconds,
-    tailSeconds: EXPORT_TAIL_SECONDS,
-    totalDurationSeconds: EXPORT_LEAD_IN_SECONDS + songDurationSeconds + EXPORT_TAIL_SECONDS,
+    tailSeconds,
+    totalDurationSeconds: EXPORT_LEAD_IN_SECONDS + songDurationSeconds + tailSeconds,
   }
 }
 
@@ -678,7 +707,7 @@ async function saveEncodedVideoFile(buffer: ArrayBuffer, outputPath: string): Pr
   try {
     const bytes = new Uint8Array(buffer)
     await electronApi.export.saveFile({
-      buffer: Array.from(bytes),
+      buffer: bytes,
       outputPath,
     })
   } catch (error: unknown) {

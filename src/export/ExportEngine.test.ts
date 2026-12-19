@@ -6,7 +6,7 @@ import type { VisualizerRenderFrameOptions, VisualizerResizeOptions } from '../r
 import { resetStore, useAppStore } from '../store/store'
 import type { PrecomputedTempoMap } from '../tempo/tempoMap'
 import { secondsToTick, tickToSeconds } from '../tempo/tempoMap'
-import { ExportEngine, ExportError, getVp9VideoBitrate, runFFmpeg, validateSettings } from './ExportEngine'
+import { createExportTimeline, ExportEngine, ExportError, getVp9VideoBitrate, runFFmpeg, validateSettings } from './ExportEngine'
 import type { ExportSettings } from './types'
 
 const mockMkdir = vi.hoisted(() => vi.fn(() => Promise.resolve()))
@@ -357,6 +357,7 @@ describe('ExportEngine', () => {
       .toBeCloseTo(1 / 30, 6)
     expect(mockVideoEncoderEncode).toHaveBeenCalledTimes(expectedFrames)
     expect(mockSaveFile).toHaveBeenCalledTimes(1)
+    expect(mockSaveFile.mock.calls[0]?.[0]?.buffer).toBeInstanceOf(Uint8Array)
     expect(mockMkdir).toHaveBeenCalled()
     expect(mockRm).toHaveBeenCalled()
     expect(mockResize).toHaveBeenNthCalledWith(1, 1920, 1080, {
@@ -726,3 +727,12 @@ function createMockAudioBuffer(): AudioBuffer {
 
 
 
+
+it('reserves decay time for full room exports without lengthening timed clips', () => {
+  const tempo = createTempoMap()
+  const full = createExportTimeline(960, tempo)
+  const room = createExportTimeline(960, tempo, undefined, true)
+  expect(room.totalDurationSeconds).toBeCloseTo(full.totalDurationSeconds + 1.5)
+  const clip = createExportTimeline(960, tempo, { startSeconds: 0.1, endSeconds: 0.4 }, true)
+  expect(clip.totalDurationSeconds).toBeCloseTo(0.3)
+})

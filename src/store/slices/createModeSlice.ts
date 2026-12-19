@@ -178,6 +178,7 @@ export const createCreateModeSlice: StateCreator<
       state.particleSettings = {
         ...state.particleSettings,
         ...(patch.enabled == null ? {} : { enabled: patch.enabled }),
+        ...(patch.layered == null ? {} : { layered: patch.layered }),
         ...(patch.style == null ? {} : { style: patch.style }),
         ...(patch.colorMode == null ? {} : { colorMode: patch.colorMode }),
         ...(patch.customColor == null ? {} : { customColor: patch.customColor }),

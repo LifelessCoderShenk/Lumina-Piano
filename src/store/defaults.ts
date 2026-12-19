@@ -139,6 +139,7 @@ export function createVisualizerSettingsDefaults(): VisualizerSettingsSlice {
     noteWidth: 100,
     noteOpacity: 100,
     noteGlow: 65,
+    musicalLighting: false,
     lightingIntensity: 65,
     keyboardSaber: false,
     scoreOverlaySize: 'standard',

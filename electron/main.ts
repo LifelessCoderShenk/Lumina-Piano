@@ -229,7 +229,7 @@ app.on('ready', () => {
     async (
       _event,
       payload: {
-        buffer: number[]
+        buffer: number[] | Uint8Array
         outputPath: string
       },
     ) => {
@@ -238,11 +238,11 @@ app.on('ready', () => {
         throw new Error('Output path must be a non-empty string.')
       }
 
-      if (!Array.isArray(buffer) || buffer.length === 0) {
+      if ((!Array.isArray(buffer) && !(buffer instanceof Uint8Array)) || buffer.length === 0) {
         throw new Error('Encoded video buffer is empty.')
       }
 
-      await writeFile(outputPath, Buffer.from(buffer))
+      await writeFile(outputPath, Array.isArray(buffer) ? Buffer.from(buffer) : buffer)
     },
   )
 

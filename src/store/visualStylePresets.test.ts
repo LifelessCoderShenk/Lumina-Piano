@@ -49,8 +49,9 @@ describe('visual style presets', () => {
       'builtin-clean-studio',
       'builtin-concert-gem',
       'builtin-aurora-glass',
+      'builtin-liquid-glass', 'builtin-ember', 'builtin-celestial', 'builtin-pearl', 'builtin-aurora',
     ])
-    expect(new Set(BUILT_IN_VISUAL_STYLE_PRESETS.map(({ style }) => JSON.stringify(style))).size).toBe(3)
+    expect(new Set(BUILT_IN_VISUAL_STYLE_PRESETS.map(({ style }) => JSON.stringify(style))).size).toBe(8)
 
     useAppStore.getState().batchUpdate((state) => {
       applyVisualStyle(state, BUILT_IN_VISUAL_STYLE_PRESETS[2].style)

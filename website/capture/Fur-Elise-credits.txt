@@ -1,0 +1,13 @@
+Für Elise — Beethoven | Piano Playthrough
+
+Ludwig van Beethoven, Für Elise, WoO 59
+Rendered in Lumina Piano using the Ember preset.
+
+Piano score and MIDI from the Mutopia Project, edition 931, maintained by Stelios Samelis, based on the 1888 Breitkopf & Härtel edition (public domain). Melody and accompaniment dynamics and bass durations adapted for this performance.
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931
+
+Salamander Grand Piano samples by Alexander Holm via Tone.js, CC BY 3.0. Rendered with pitch, gain and room effects.
+https://github.com/Tonejs/audio/tree/master/salamander
+https://creativecommons.org/licenses/by/3.0/
+
+#FurElise #Beethoven #Piano #LuminaPiano

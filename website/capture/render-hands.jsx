@@ -1,4 +1,38 @@
 import React from 'react'
+import { Midi } from '@tonejs/midi'
+import lessons from './lessons.json'
+
+// Mutopia 931, public-domain piano edition by Stelios Samelis.
+// https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931
+async function elisePerformance() {
+ const midi = new Midi(await (await fetch('/website/capture/fur-elise.mid')).arrayBuffer())
+ const ppq = midi.header.ppq
+ midi.tracks.forEach((track, hand) => {
+  for (const note of track.notes) {
+   const beat = note.ticks / ppq
+   const lift = Math.sin(beat * Math.PI / 6) * 0.045
+   const accent = (note.ticks + ppq) % (ppq * 1.5) === 0 ? 0.07 : 0
+   note.velocity = (hand === 0 ? 0.65 : 0.49) + lift + accent
+   if (hand === 1 && note.midi < 50) note.durationTicks = Math.max(note.durationTicks, ppq * 0.68)
+  }
+ })
+ return midi.toArray()
+}
+
+function lessonMidi(lesson) {
+ const midi = new Midi()
+ const track = midi.addTrack()
+ let time = 0.12
+ for (const speed of [1, 0.6, 1]) {
+  lesson.notes.forEach((pitch, i) => {
+   const beat = lesson.step * lesson.beats[i] / speed
+   track.addNote({midi:pitch, time, duration:beat * 0.88, velocity:i % 4 === 0 ? 0.8 : 0.69})
+   time += beat
+  })
+  time += 0.8
+ }
+ return midi.toArray()
+}
 import {createRoot} from 'react-dom/client'
 import {CanvasArea} from '../../src/components/CanvasArea/CanvasArea'
 import {loadMidiBytes} from '../../src/midi/loadMidiProject'
@@ -28,10 +62,15 @@ Object.assign(button.style,{position:'fixed',top:'8px',right:'12px',padding:'12p
 button.onclick=async()=>{
  try {
   button.disabled=true
-  const hero = new URLSearchParams(location.search).get('piece') === 'hero'
-  const midiFile = hero || new URLSearchParams(location.search).get('piece') === 'chopin'
+  const params = new URLSearchParams(location.search)
+  const lesson = lessons[params.get('lesson')]
+  const elise = params.get('playthrough') === 'elise'
+  const promo = elise || !!lesson || params.get('promo') === '1'
+  const look = lesson?.look ?? params.get('look') ?? (promo ? 'Ember' : null)
+  const hero = params.get('piece') === 'hero'
+  const midiFile = hero || params.get('piece') === 'chopin'
    ? 'chopin-showcase-excerpt.mid' : 'lumina-miniature.mid'
-  await loadMidiBytes(new Uint8Array(await(await fetch('/website/public/media/'+midiFile)).arrayBuffer()))
+  await loadMidiBytes(elise ? await elisePerformance() : lesson ? lessonMidi(lesson) : new Uint8Array(await(await fetch('/website/public/media/'+midiFile)).arrayBuffer()))
   const state=useAppStore.getState()
   state.batchUpdate(s=>{
    applyVisualStyle(s,BUILT_IN_VISUAL_STYLE_PRESETS.find(p=>p.name==='Aurora Glass').style)
@@ -63,13 +102,19 @@ button.onclick=async()=>{
     s.particleSettings={...s.particleSettings,enabled:true,style:'wisp',density:135,glow:110,lifetime:135,size:80,speed:85,spread:80}
    }
    s.visualizerSettings={...s.visualizerSettings,aspectRatio:'16:9',resolution:'1080p',framerate:60}
+   if (look) {
+    applyVisualStyle(s, BUILT_IN_VISUAL_STYLE_PRESETS.find(p=>p.name===look).style)
+    if (elise) { s.noteLabelsOnKeys=false; s.particleSettings.density=82 }
+    if (lesson) { s.noteLabelsOnKeys=true; s.noteLabelFormat='name'; s.noteLabelSize=26; s.particleSettings.density=70 }
+    Object.assign(s.visualizerSettings,{aspectRatio:'9:16',fitPlayedKeys:true,pianoRoom:true,portraitBottomSpace:lesson ? 20 : promo ? 16 : 12})
+   }
   })
   // Let React apply the generated-hand layout before taking the export snapshot.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   const engine=new ExportEngine()
   engine.onProgress(p=>{button.textContent=`Rendering ${Math.round(p.progress*100)}%`})
 
-  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true,...(hero ? {range:{startSeconds:3,endSeconds:19}} : {})})
+  await engine.export({outputPath:'/capture/workflow-performance.mp4',includeAudio:true,...(promo ? {quality:elise ? 'high' : 'maximum'} : hero ? {range:{startSeconds:look ? 10 : 3,endSeconds:look ? 15 : 19}} : {})})
   button.textContent='Render complete'
  }catch(error){button.disabled=false;button.textContent=String(error)}
 }

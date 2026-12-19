@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import react from '@vitejs/plugin-react'
+import ffmpeg from 'ffmpeg-static'
 import { defineConfig } from 'vite'
 const out = path.resolve('website/capture/output')
 const names = new Set(['export.webm', 'export-audio.wav', 'workflow-performance.mp4'])
@@ -29,10 +30,10 @@ export default defineConfig({
             const name=url.searchParams.get('name')
             if (!names.has(name)) throw new Error('Unsupported capture file')
             const chunks=[]; let size=0
-            for await (const chunk of req) { size+=chunk.length; if(size>150*1024*1024) throw new Error('Capture too large'); chunks.push(chunk) }
+            for await (const chunk of req) { size+=chunk.length; if(size>(name === 'export.webm' ? 512 : 150)*1024*1024) throw new Error('Capture too large'); chunks.push(chunk) }
             await fs.writeFile(path.join(out,name),Buffer.concat(chunks))
           } else if (url.pathname === '/combine') {
-            await run(path.resolve('node_modules/ffmpeg-static/ffmpeg.exe'), ['-nostdin','-y','-i',path.join(out,'export.webm'),'-i',path.join(out,'export-audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-shortest',path.join(out,'workflow-performance.mp4')])
+            await run(ffmpeg, ['-nostdin','-y','-i',path.join(out,'export.webm'),'-i',path.join(out,'export-audio.wav'),'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','-shortest',path.join(out,'workflow-performance.mp4')])
           } else throw new Error('Unsupported capture operation')
           res.end('OK')
         } catch(error) { res.statusCode=500; res.end(String(error)) }

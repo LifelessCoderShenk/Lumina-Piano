@@ -21,6 +21,10 @@ export interface AlignmentPoint {
 }
 
 export interface VisualizerSettings {
+  fitPlayedKeys?: boolean
+  portraitBottomSpace?: number
+  pianoRoom?: boolean
+  pianoRoomAmount?: number
   aspectRatio: 'fit' | '16:9' | '9:16' | '1:1' | '4:3'
   resolution: '720p' | '1080p' | '4K'
   framerate: 30 | 60
@@ -67,6 +71,7 @@ export interface CreateNoteColors {
 }
 
 export interface ParticleSettings {
+  layered?: boolean
   enabled: boolean
   style: 'spark' | 'wisp' | 'ray'
   colorMode: 'note' | 'custom'
@@ -191,11 +196,12 @@ export interface VisualizerSettingsSlice {
   rightHandColor: string
   velocityLowColor: string
   velocityHighColor: string
-  noteStyle: 'solid' | 'gradient' | 'saber' | 'outline' | 'crystal' | 'gem'
+  noteStyle: 'solid' | 'gradient' | 'saber' | 'outline' | 'crystal' | 'gem' | 'glass' | 'pearl'
   fallSpeed: number
   noteWidth: number
   noteOpacity: number
   noteGlow: number
+  musicalLighting: boolean
   lightingIntensity: number
   keyboardSaber: boolean
   scoreOverlaySize: 'compact' | 'standard' | 'large'
@@ -299,6 +305,7 @@ export interface AppActions {
   setNoteWidth(value: number): void
   setNoteOpacity(value: number): void
   setNoteGlow(value: number): void
+  setMusicalLighting(enabled: boolean): void
   setLightingIntensity(value: number): void
   setKeyboardSaber(value: boolean): void
   setScoreOverlaySize(size: VisualizerSettingsSlice['scoreOverlaySize']): void

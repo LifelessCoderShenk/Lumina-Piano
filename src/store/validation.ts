@@ -283,6 +283,10 @@ export function validateParticleSettingsPatch(patch: Partial<ParticleSettings>):
     throw new StoreError('particleSettings.enabled must be a boolean.', 'INVALID_STATE', patch.enabled)
   }
 
+  if (patch.layered != null && typeof patch.layered !== 'boolean') {
+    throw new StoreError('particleSettings.layered must be a boolean.', 'INVALID_STATE', patch.layered)
+  }
+
   if (patch.style != null && !['spark', 'wisp', 'ray'].includes(patch.style)) {
     throw new StoreError('particleSettings.style is invalid.', 'INVALID_STATE', patch.style)
   }
@@ -326,6 +330,8 @@ export function validateNoteStyle(style: VisualizerSettingsSlice['noteStyle']): 
     || style === 'outline'
     || style === 'crystal'
     || style === 'gem'
+    || style === 'glass'
+    || style === 'pearl'
   ) {
     return
   }

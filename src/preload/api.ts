@@ -11,7 +11,7 @@ export interface ElectronExportBridge {
   saveScorePdf?(html: string, outputPath: string): Promise<void>
   getTempDir(): Promise<string>
   saveFile(payload: {
-    buffer: number[]
+    buffer: number[] | Uint8Array
     outputPath: string
   }): Promise<void>
 }

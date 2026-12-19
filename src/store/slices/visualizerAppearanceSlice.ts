@@ -42,6 +42,7 @@ type VisualizerAppearanceStoreSlice =
     | 'setNoteWidth'
     | 'setNoteOpacity'
     | 'setNoteGlow'
+    | 'setMusicalLighting'
     | 'setLightingIntensity'
     | 'setKeyboardSaber'
     | 'setScoreOverlayOpacity'
@@ -142,6 +143,7 @@ export const createVisualizerAppearanceSlice: StateCreator<
     set((state) => { state.noteGlow = clamp(Math.round(value), 0, 200) })
   },
 
+  setMusicalLighting: (enabled) => set((state) => { state.musicalLighting = enabled }),
   setLightingIntensity: (value) => {
     validateFiniteStateNumber(value, 'lightingIntensity')
     set((state) => { state.lightingIntensity = clamp(Math.round(value), 0, 200) })
