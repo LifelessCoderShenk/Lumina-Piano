@@ -7,7 +7,7 @@ import { macPreview, previewFeedbackUrl, windowsPreview } from "@/lib/releases";
 export const metadata: Metadata = {
   title: "Download",
   description:
-    "Download Lumina Piano previews for Windows, Apple Silicon, and Intel Macs. Sign in for free to export without a watermark.",
+    "Download Lumina Piano previews for Windows, Apple Silicon, and Intel Macs.",
 };
 
 export default function Download() {
@@ -45,7 +45,7 @@ export default function Download() {
               </>
             ) : (
               <>
-                <p className="mt-3 text-sm text-secondary">macOS Preview 3</p>
+                <p className="mt-3 text-sm text-secondary">macOS Preview 4</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <a href={macPreview.appleSilicon} className="button button--primary">Apple Silicon</a>
                   <a href={macPreview.intel} className="button button--secondary">Intel Mac</a>
@@ -62,7 +62,7 @@ export default function Download() {
           <summary className="cursor-pointer text-base font-medium text-primary">Getting started</summary>
           <ol className="mt-5 list-decimal space-y-3 pl-5 text-sm leading-relaxed">
             <li>Install and open Lumina Piano. On Mac, extract the ZIP and move the app to Applications.</li>
-            <li>Choose <strong className="text-primary">Sign in</strong> at the top-right. Use the same Google account as the website.</li>
+            <li>Continue as a guest while Google sign-in is unavailable.</li>
             <li>Open a sample or add your MIDI, then export a short video. Only guest exports include the Lumina watermark.</li>
           </ol>
         </details>

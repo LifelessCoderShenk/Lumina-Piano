@@ -7,9 +7,9 @@ export const windowsPreview = {
 };
 
 export const macPreview = {
-  notes: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/tag/mac-preview-3",
-  appleSilicon: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/mac-preview-3/Lumina-Piano-macOS-arm64-preview.zip",
-  intel: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/mac-preview-3/Lumina-Piano-macOS-x64-preview.zip",
+  notes: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/tag/mac-preview-4",
+  appleSilicon: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/mac-preview-4/Lumina-Piano-macOS-arm64-preview.zip",
+  intel: "https://github.com/LifelessCoderShenk/Lumina-Piano/releases/download/mac-preview-4/Lumina-Piano-macOS-x64-preview.zip",
 };
 
 export const previewFeedbackUrl = "https://github.com/LifelessCoderShenk/Lumina-Piano/issues/new?" + new URLSearchParams({
