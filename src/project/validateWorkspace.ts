@@ -35,7 +35,7 @@ export function validateWorkspace(workspace: LuminaProjectDocument['workspace'])
   shape(workspace.createNoteColors, createCreateNoteColorDefaults())
   validateCreateNoteColorMode(workspace.createNoteColors.mode)
   // Older projects predate particle colors, styles, and generated hands.
-  shape(workspace.particleSettings, createParticleSettingsDefaults(), true)
+  shape(workspace.particleSettings, { layered: false, ...createParticleSettingsDefaults() }, true)
   validateParticleSettingsPatch(workspace.particleSettings)
   if (workspace.handVisualization != null) shape(workspace.handVisualization, handVisualizationInitial)
   shape(workspace.visualizerSettings, visualizerSettingsInitial)

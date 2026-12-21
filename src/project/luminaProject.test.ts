@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProjectData } from '../midi/types'
+import { applyVisualStyle, BUILT_IN_VISUAL_STYLE_PRESETS } from '../store/visualStylePresets'
 
 const loadProjectData = vi.hoisted(() => vi.fn(async () => true))
 const seek = vi.hoisted(() => vi.fn())
@@ -37,6 +38,14 @@ describe('Lumina project files', () => {
     resetStore()
     loadProjectData.mockClear()
     seek.mockClear()
+  })
+
+  it.each(BUILT_IN_VISUAL_STYLE_PRESETS)('reopens the $name preset', ({ name, style }) => {
+    useAppStore.setState({ projectData, isProjectLoaded: true })
+    useAppStore.getState().batchUpdate(state => applyVisualStyle(state, style))
+    const saved = createLuminaProjectDocument(useAppStore.getState(), name)
+    const reopened = parseLuminaProject(serializeLuminaProject(saved))
+    expect(reopened.workspace.particleSettings).toEqual(saved.workspace.particleSettings)
   })
 
   it('round-trips editable notes and workspace settings', async () => {
