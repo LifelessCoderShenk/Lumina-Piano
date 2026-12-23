@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumina · Performance Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0d121a;color:#faf4e7;font:15px/1.5 system-ui;max-width:1120px;padding:28px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-bottom:1px solid #344052;padding-bottom:16px;letter-spacing:3px;font-size:13px}main{display:grid;grid-template-columns:1fr 41%;gap:5vw;margin:24px 0}h1{font:38px Georgia;margin:8px 0}small,p,label{color:#b6c1d3;font-size:13px}p{margin:6px 0 16px}strong,summary,a{color:#f7d296}details{border-top:1px solid #344052;padding:14px 0}summary{cursor:pointer;font-weight:600}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}input,button,select{font:inherit;color:white;background:#1a2432;border:1px solid #354252;padding:9px;border-radius:8px;max-width:100%;min-width:0}label{min-width:0}input:not([type=checkbox]),select{display:block;width:100%;margin-top:4px}input[type=color]{height:40px;padding:3px}input[type=range]{padding:0}input{accent-color:#edc387}button{cursor:pointer}button.primary{background:#f7d296;color:#19160e;font-weight:bold}button:disabled{opacity:.55}aside{position:sticky;top:14px;align-self:start;text-align:center}canvas,video{display:block;margin:10px auto;width:min(100%,39vh);aspect-ratio:9/16;border-radius:16px;background:#030911}canvas{touch-action:none}video[hidden],canvas[hidden]{display:none}footer{flex-wrap:wrap}#status{overflow-wrap:anywhere}#takes{max-height:180px;overflow:auto}#takes button{margin:4px} @media(max-width:720px){main{display:flex;flex-direction:column}aside{position:static}.grid{grid-template-columns:1fr}}
+</style>
+<header><b>♫ &nbsp; LUMINA &nbsp; / &nbsp; STUDIO</b><small>LOCAL · MAC</small></header>
+<main><section><h1>Performance studio</h1><p>Start with the bell motif or bring your own MIDI. Each render saves a new take.</p>
+<form id="settings">
+<label>Song<input name="title" value="Carol of the Bells" required></label>
+<div class="grid"><label>MIDI · optional<input type=file id=midi accept=".mid,.midi"></label><label>Base look<select name=look><option>Ember<option>Aurora<option>Liquid Glass<option>Clean Studio<option>Concert Gem<option>Aurora Glass<option>Celestial<option>Pearl</select></label></div><br>
+<details open><summary>01 &nbsp; Background & artwork</summary>
+<div class=grid><label>Import JPG, PNG or WebP<input type=file id=art accept="image/jpeg,image/png,image/webp"></label><label>Backdrop<select name=scene><option>Winter sky<option>Imported artwork<option>Base look</select></label>
+<label>Horizontal position<input type=range name=x value=50></label><label>Vertical position<input type=range name=y value=50></label>
+<label>Zoom<input type=range name=zoom min=100 max=240 value=100></label><label>Dim<input type=range name=dim value=15></label>
+<label>Blur<input type=range name=blur max=24 value=0></label><label>Saturation<input type=range name=saturation max=200 value=100></label>
+<label>Artwork source & credits<input name=credit placeholder="Creator, URL, rights"></label><label>Particle count<input type=range name=snow max=400 value=100></label></div>
+<label>Animated weather<select name=weather><option>Snow<option>Rain<option>Petals<option>None</select></label><p>Find artwork on <a href="https://unsplash.com/s/photos/winter-night" target=_blank rel=noopener>Unsplash</a> or <a href="https://www.pexels.com/search/christmas/" target=_blank rel=noopener>Pexels</a>. Import a file you have permission to use.</p>
+</details>
+<details open><summary>02 &nbsp; Hands & keyboard</summary><div class=grid>
+<label><input type=checkbox name=hands checked> Generated hands</label><label><input type=checkbox name=ink checked> Illustrated shading</label>
+<label>Hand color<input type=color name=tone value="#e0af89"></label><label>Opacity<input type=range name=opacity min=10 max=80 value=78></label>
+<label><input type=checkbox name=falling checked> Falling note names</label><label><input type=checkbox name=keys> Keyboard names</label><label><input type=checkbox name=angle> Angled notes</label>
+<label><input type=checkbox name=flats checked> Flats instead of sharps</label>
+<label><input type=checkbox name=sleeves checked> Sleeves and cuffs</label>
+<label>Fabric<input type=color name=fabric value="#af1936"></label>
+<label>Cuffs<input type=color name=trim value="#fff3db"></label>
+<label><input type=checkbox name=bracelet checked> Gold wrist band</label></div></details>
+<details><summary>03 &nbsp; Notes & effects</summary><div class=grid>
+<label>Note material<select name=material><option value="">Keep original<option>glass<option>gem<option>crystal<option>pearl<option>outline<option>solid</select></label>
+<label>Particles<select name=effect><option value="">Keep original<option selected>spark<option>wisp<option>ray<option>off</select></label>
+<label><input type=checkbox name=tint> Override note color<input type=color name=color value="#91dfff"></label>
+<label>Particle density · custom effects<input type=range name=density max=180 value=118></label>
+<label><input type=checkbox name=layers checked> Layer custom particles</label><label><input type=checkbox name=score> Include score</label></div></details>
+<details open><summary>04 &nbsp; Hook & title</summary>
+<label><input type=checkbox name=captions checked> Show text on video</label>
+<div class=grid>
+<label><input type=checkbox name=guide> Eight-bar Carol guide (use Carol-Guide.mid)</label><label>Opening hook<input name=hook value="Can you play this?" maxlength=55></label>
+<label>Hook duration · seconds<input name=hookSeconds type=number min=0 step=.1 max=120 value=2></label>
+<label>Subtitle<input name=subtitle value="EASY PIANO TUTORIAL" maxlength=60></label>
+<label>Style<select name=captionStyle><option>Bold outline<option>Box<option>Classic</select></label>
+<label>Size<input name=fontSize type=range min=44 max=116 value=91></label>
+<label>Vertical position<input type=range name=textY min=7 max=52 value=13></label>
+<label>Title color<input name=titleColor type=color value="#ffffff"></label>
+<label>Subtitle color<input name=accent type=color value="#ffda83"></label>
+</div><p>The song name follows the hook. Leave the hook blank for a continuous title.</p></details>
+<details open><summary>05 &nbsp; Timing</summary><div class=grid>
+<label>Start · seconds<input type=number name=start value=0 min=0 step=.1 required></label>
+<label>Length · seconds<input type=number name=lengthSec value=10.8 min=1 max=120 step=.1 required></label></div></details>
+<footer><button type=button id=save>Save take</button><button class=primary id=render>Render preview ↗</button></footer>
+</form>
+<h3>Saved takes</h3><div id=takes></div></section>
+<aside><strong id=caption>Artwork · 9:16</strong><canvas id=bg width=1080 height=1920></canvas><video id=movie controls hidden playsinline></video>
+<button id=back>Artwork</button> <a hidden id=download download>Save MP4</a><p id=status>Render to see the hands, keyboard and falling notes.</p></aside></main>
+<script type=module src="./studio.js"></script></html>
