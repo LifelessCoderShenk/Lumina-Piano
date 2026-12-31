@@ -31,3 +31,11 @@ Use sourced artwork with clear permissions for future performances. The final ba
 The Carol guide is timed specifically to this MIDI. For other songs, derive cues from their own notes and tempo map. The local Vite integration depends on source text in the renderer and export engine. Check it after upstream changes. Review motion, timing, permissions and credits before posting. Studio does not post automatically.
 
 Physical MIDI, camera and microphone acceptance tests remain open. Simulated recording and denial recovery passed. Live sign-in was blocked by the account service hostname during testing. Mac previews remain unsigned by Developer ID and unnotarized. Studio is separate from the downloadable app and website.
+
+## Daily Shorts in the desktop app
+
+Aim for one or two finished clips each day. Open a MIDI in Create, choose Export Video and set 9:16. Pick a short range, then open **Shorts · Hook and MIDI tutorial**. The optional hook lasts two seconds and does not delay playback. Check the timed list before exporting. For the original tutorial, use Studio/Carol-Guide.mid with Auto and “Can you play this?” as the hook.
+
+For two cuts from one project, choose the first MP4 path, click **Queue this cut and prepare another**, then choose a second path and update the range and captions. Start Export runs both sequentially. Each cut keeps its range, captions, audio toggle and quality. All cuts use the final visual settings and track mix. Closing the dialog clears the queue. Check both files before posting.
+
+Hand assignment uses fingering, track names and finally a middle C split. Auto favors melody and switches to left-hand chords. Check crossing hands and dense passages manually. Hand selection only changes captions. Captions use flat spellings. No automatic publishing.

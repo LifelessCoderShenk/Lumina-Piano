@@ -1,3 +1,4 @@
+import { tutorialCues, tutorialOverlay } from './tutorial'
 import { ArrayBufferTarget, Muxer } from 'webm-muxer'
 import { HAND_KEYBOARD_ASPECT_RATIO } from '../renderer/layoutConstants'
 import { addPianoRoom, portraitFrame, portraitInset } from './performance'
@@ -265,7 +266,10 @@ export class ExportEngine {
     const canvas = activeRenderer.getCanvas()
     const drawScore = state.visualizerSettings.exportScore
       ? (await import('./scoreOverlay')).createScoreOverlay(state) : null
-    const composite = cropX != null || drawScore != null
+    const drawGuide = settings.tutorial && tutorialOverlay(
+      tutorialCues(projectData, tempoMap, state, settings.range, settings.tutorial.focus), settings.tutorial.hook,
+    )
+    const composite = drawGuide != null || cropX != null || drawScore != null
     const output = composite ? document.createElement('canvas') : canvas
     if (composite) {
       output.width = settings.resolution.width
@@ -329,6 +333,7 @@ export class ExportEngine {
         })
         crop?.drawImage(canvas, -(cropX ?? 0), 0)
         if (drawScore && crop) await drawScore(crop, tick)
+        if (crop && drawGuide) drawGuide(crop, frameTimeSeconds)
         const videoFrame = new VideoFrame(composeTrialFrame(), {
           duration: frameDurationMicros,
           timestamp: timestampMicros,

@@ -1,4 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { ExportSettings as Job } from '../../export/types'
+import { tutorialCues, type Tutorial } from '../../export/tutorial'
+import controls from './ExportSettings.module.css'
 import { CircleAlert } from 'lucide-react'
 
 import { AppIcon } from '../AppIcon/AppIcon'
@@ -40,12 +43,22 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
     state,
   } = useExportState()
 
+  const [queue, setQueue] = useState<Job[]>([])
+  const [guide, setGuide] = useState<Tutorial>({ hook: '', focus: 'off' })
+  const muted = useAppStore(s => s.trackMuted)
+  const soloed = useAppStore(s => s.trackSoloed)
+  const cues = useMemo(() => project && tempo ? tutorialCues(project, tempo,
+    { trackMuted: muted, trackSoloed: soloed }, state.range, guide.focus) : [],
+    [project, tempo, muted, soloed, state.range, guide.focus])
+  const tutorial = guide.hook.trim() || guide.focus !== 'off' ? guide : undefined
+  useEffect(() => { setQueue([]) }, [project, isOpen])
   const isExporting = state.phase === 'exporting'
   const canDismiss = !isExporting
   const duration = project && tempo ? tickToSeconds(project.totalTicks, tempo) : 0
   const invalidRange = state.range != null && (!Number.isFinite(state.range.startSeconds) || !Number.isFinite(state.range.endSeconds)
     || state.range.startSeconds < 0 || state.range.endSeconds <= state.range.startSeconds || state.range.endSeconds > duration + 0.001)
-  const startDisabled = state.outputPath.trim().length === 0 || invalidRange
+  const duplicate = queue.some(job => job.outputPath.toLowerCase() === state.outputPath.trim().toLowerCase())
+  const startDisabled = duplicate || state.outputPath.trim().length === 0 || invalidRange
 
   useEffect(() => {
     if (!isOpen) {
@@ -135,13 +148,48 @@ export function ExportModal({ isOpen, onClose, variant = 'modal' }: ExportModalP
         onIncludeAudioChange={setIncludeAudio}
         onOutputPathChange={setOutputPath}
         onStartExport={() => {
-          void startExport()
+          void startExport(queue, tutorial, () => setQueue(items => items.slice(1)))
         }}
         outputPath={state.outputPath}
         startDisabled={startDisabled}
-      ><ExportFormatControl includeAudio={state.includeAudio} range={state.range} /><ExportRangeControl range={state.range} onChange={setRange} /></ExportSettings>
+      ><ExportFormatControl includeAudio={state.includeAudio} range={state.range} /><ExportRangeControl range={state.range} onChange={setRange} />
+        <details className={controls.section}>
+          <summary style={{ cursor: 'pointer' }}>Shorts · Hook and MIDI tutorial</summary>
+          <div className={controls.section} style={{ marginTop: 12 }}>
+            <input className={controls.pathInput} aria-label="Opening hook" maxLength={48}
+              placeholder="Opening hook (first 2 seconds)" value={guide.hook}
+              onChange={e => setGuide({ ...guide, hook: e.target.value })} />
+            <select className={controls.pathInput} aria-label="Tutorial captions" value={guide.focus}
+              onChange={e => setGuide({ ...guide, focus: e.target.value as Tutorial['focus'] })}>
+              <option value="off">No note captions</option>
+              <option value="auto">Auto · melody and left chords</option>
+              <option value="right">Right hand</option>
+              <option value="left">Left hand</option>
+            </select>
+            {guide.focus !== 'off' && <div className={controls.formatSummary} style={{ maxHeight: 96, overflow: 'auto' }}>
+              {cues.length ? cues.map(c => <div key={c.time}>{c.time.toFixed(2)}s · {c.hand} · {c.notes.join(' ')}</div>) : 'No matching notes in this clip'}
+            </div>}
+          </div>
+        </details>
+        <div className={controls.section}>
+          <button type="button" className={controls.browseButton} disabled={startDisabled || !/\.mp4$/i.test(state.outputPath.trim())}
+            onClick={() => {
+              setQueue([...queue, { range: state.range, includeAudio: state.includeAudio,
+                quality: state.quality, outputPath: state.outputPath.trim(), tutorial }])
+              setOutputPath('')
+            }}>Queue this cut and prepare another</button>
+          {queue.length > 0 && <div className={controls.formatSummary}>
+            Start Export renders queued cuts then the current cut using the same visual settings. Choose a new filename for each cut. Closing clears the queue.
+            {queue.map(job => <div key={job.outputPath} style={{ overflowWrap: 'anywhere' }}>
+              {job.outputPath} <button type="button" onClick={() => setQueue(queue.filter(j => j !== job))}>Remove</button>
+            </div>)}
+            {duplicate && <strong>Filename already queued</strong>}
+          </div>}
+        </div>
+      </ExportSettings>
     )
   }, [
+    queue, tutorial, guide, cues, duplicate,
     setRange,
     formatLabel,
     browseOutputPath,

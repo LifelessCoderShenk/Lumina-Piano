@@ -56,6 +56,7 @@ export function useExportState() {
   const latestLocalStateRef = useRef(localState)
   const hasResolvedDefaultPathRef = useRef(false)
   const cancelRequestedRef = useRef(false)
+  const remaining = useRef(0)
   const activeExportPathRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -69,6 +70,7 @@ export function useExportState() {
       }
 
       if (progress.phase === 'done') {
+        if (remaining.current) return
         setLocalState((previousState) => ({
           ...previousState,
           completedFilePath: activeExportPathRef.current ?? previousState.outputPath,
@@ -83,7 +85,7 @@ export function useExportState() {
         ...previousState,
         errorMessage: null,
         phase: 'exporting',
-        phaseLabel: phaseToLabel(progress.phase),
+        phaseLabel: phaseToLabel(progress.phase) + (remaining.current ? ' · ' + remaining.current + ' queued' : ''),
       }))
     })
 
@@ -103,6 +105,7 @@ export function useExportState() {
     })
 
     exportEngine.onComplete((outputPath) => {
+      if (remaining.current) return
       if (cancelRequestedRef.current) {
         return
       }
@@ -201,7 +204,8 @@ export function useExportState() {
     ))
   }, [])
 
-  const startExport = useCallback(async () => {
+  const startExport = useCallback(async (queue: ExportSettings[] = [], tutorial?: ExportSettings['tutorial'],
+    onFinished?: () => void) => {
     const currentState = latestLocalStateRef.current
     const outputPath = currentState.outputPath.trim()
 
@@ -233,6 +237,7 @@ export function useExportState() {
     }))
 
     const settings: ExportSettings = {
+      ...(tutorial && { tutorial }),
       range: currentState.range,
       quality: currentState.quality,
       includeAudio: currentState.includeAudio,
@@ -240,8 +245,15 @@ export function useExportState() {
     }
 
     try {
-      if (currentState.range) playbackEngine.pause()
-      await exportEngine.export(settings)
+      if (currentState.range || queue.length) playbackEngine.pause()
+      const jobs = [...queue, settings]
+      for (const [index, job] of jobs.entries()) {
+        remaining.current = jobs.length - index - 1
+        activeExportPathRef.current = job.outputPath
+        await exportEngine.export(job)
+        if (cancelRequestedRef.current) return
+        if (remaining.current) onFinished?.()
+      }
     } catch (error: unknown) {
       if (cancelRequestedRef.current) {
         cancelRequestedRef.current = false

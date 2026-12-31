@@ -4,7 +4,7 @@ import { resetStore } from '../../store/store'
 
 const handlers = vi.hoisted(() => ({ complete: null as null | ((path: string) => void) }))
 vi.mock('../../export/ExportEngine', () => ({ exportEngine: {
-  onProgress: vi.fn(), onError: vi.fn(), cancel: vi.fn(),
+  export: vi.fn(), onProgress: vi.fn(), onError: vi.fn(), cancel: vi.fn(),
   onComplete: (callback: typeof handlers.complete) => { handlers.complete = callback },
 } }))
 import { useExportState } from './useExportState'
@@ -36,4 +36,20 @@ it('does not attach a late file-opening error to a dismissed export', async () =
   await act(async () => { reject(new Error('Late error')); await opening })
   expect(result.current.state.phase).toBe('idle')
   expect(result.current.state.errorMessage).toBeNull()
+})
+
+it('exports queued clips before the current cut and opens only the final result', async () => {
+  const { exportEngine } = await import('../../export/ExportEngine')
+  const paths: string[] = []
+  vi.mocked(exportEngine.export).mockImplementation(async job => {
+    paths.push(job.outputPath)
+    handlers.complete?.(job.outputPath)
+  })
+  const { result } = renderHook(() => useExportState())
+  act(() => result.current.setOutputPath('second.mp4'))
+  const finished = vi.fn()
+  await act(() => result.current.startExport([{ outputPath: 'first.mp4', includeAudio: true }], undefined, finished))
+  expect(paths).toEqual(['first.mp4', 'second.mp4'])
+  expect(finished).toHaveBeenCalledTimes(1)
+  expect(result.current.state.completedFilePath).toBe('second.mp4')
 })
